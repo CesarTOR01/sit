@@ -6,6 +6,7 @@
 //   La etiqueta Administrador lee todas las carpetas hermanas con catálogo; las demás, sólo las que nombra `carpetas`.
 //   Opcional: `rotulos:{ "<sha256>": "Puesto" }` para la lista de "Ver como" (sólo el puesto, nunca el nombre ni el correo).
 //   Opcional: `inicio:{ "<sha256>": "carpeta" }`, la carpeta a la que apunta el enlace de esa persona; sólo para "Ver como".
+//   Opcional: `vercomo_en:["carpeta_hermana", …]`, carpetas hermanas cuyo catálogo de acceso se suma a la lista de "Ver como".
 //
 // La llave es el hash del correo, calculado aquí con el perfil de la propia persona; el correo no se guarda, no se imprime y
 // no sale de esta función. La ruta del catálogo no sale de ningún archivo: es la carpeta hermana `acceso` de la carpeta del enlace.
@@ -53,6 +54,23 @@ function carpetasDe(carpetas, etiquetas) {
     for (const n of lista) {
       if (typeof n === "string" && NOMBRE_CARPETA.test(n) && !CARPETAS_RESERVADAS.includes(n.toLowerCase()) && !salida.includes(n) && salida.length < MAX_CARPETAS) salida.push(n);
     }
+  }
+  return salida;
+}
+
+// Carpetas hermanas cuyo catálogo de acceso se suma a la lista de "Ver como" (campo opcional `vercomo_en: ["carpeta", …]`). Sólo sirve
+// para presentar la lista a Administrador; no cambia el acceso de nadie. Un campo mal formado, un nombre no válido o reservado se
+// ignoran; el resultado no se repite y tiene tope. Archivo ilegible o sin el campo: [].
+export const MAX_VERCOMO = 5;
+export function carpetasVerComo(texto) {
+  if (typeof texto !== "string" || texto.length > MAX_BYTES) return [];
+  let datos;
+  try { datos = JSON.parse(texto); } catch (_) { return []; }
+  if (!esObjeto(datos) || datos.contrato !== "acceso/1" || !Array.isArray(datos.vercomo_en)) return [];
+  const salida = [];
+  for (const n of datos.vercomo_en) {
+    if (salida.length >= MAX_VERCOMO) break;
+    if (typeof n === "string" && NOMBRE_CARPETA.test(n) && !CARPETAS_RESERVADAS.includes(n.toLowerCase()) && !salida.some(x => x.toLowerCase() === n.toLowerCase())) salida.push(n);
   }
   return salida;
 }

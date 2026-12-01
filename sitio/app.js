@@ -31,8 +31,9 @@ import { CONFIG } from "./config.js";
 import { vigilar, cambio, refrescoMin } from "./relectura.js";
 import { procesarRetorno, iniciarSesion, haySesion, cerrarSesion, puedeLeerArchivos, hostDeSesion, sesionBasica } from "./auth.js";
 import { debeEntrarSolo, yaIntento, marcarIntento, limpiarIntento, salioAMano, marcarSalida } from "./reentrada.js";
-import { abrirCatalogo, fuenteHermana, listarHermanas, perfil, identidad, leerEmblemas, leerEmblemasDe, textoError, olvidarEquipo, leerUbicacion, tomarEnlaceDelFragmento, dejarPendiente, hayPendiente, tomarPendiente, hostConocido, configurarDesdeEnlace, mismaUbicacion, catalogoNoDisponible, AVISO_CATALOGO, ErrorGraph, leerTextoAcceso } from "./graph.js";
-import { identidadPorLlave, opcionesVerComo, textoFranja, tablerosDeSuLista, origenDeEnlace, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
+import { carpetasVerComo } from "./acceso.js";
+import { abrirCatalogo, fuenteHermana, fuenteInicioDe, listarHermanas, perfil, identidad, leerEmblemas, leerEmblemasDe, textoError, olvidarEquipo, leerUbicacion, tomarEnlaceDelFragmento, dejarPendiente, hayPendiente, tomarPendiente, hostConocido, configurarDesdeEnlace, mismaUbicacion, catalogoNoDisponible, AVISO_CATALOGO, ErrorGraph, leerTextoAcceso } from "./graph.js";
+import { identidadPorLlave, opcionesVerComo, avisoCarpetaIlegible, textoFranja, tablerosDeSuLista, origenDeEnlace, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
 
 // Lo primero de todo: si la dirección trae el enlace del catálogo (#c=...), se saca de la barra y se deja en espera
 // hasta que haya sesión. No se imprime, no se guarda en variables del sitio y se borra al usarlo.
@@ -200,24 +201,33 @@ const portadaPortal = () => {
 // de quien administra; los enlaces a ver.html abren con su identidad real. Ya no se escribe ningún correo: se elige de una lista.
 // La lista de personas se arma con el catálogo de acceso (sólo hashes, etiquetas y el puesto si lo trae); se lee una vez por carpeta
 // mientras dura la página y no se guarda. Al elegir, el catálogo se vuelve a leer en línea para decidir la vista.
-let listaVC = null, listaVCDe = null;
+let listaVC = null, listaVCDe = null, avisosVC = [];
 function controlVerComo() {
   const lista = h("select", { id: "vercomo-persona", "aria-label": "Persona a la que ver" }, h("option", { value: "" }, "Cargando…"));
   const aviso = h("p", { class: "aviso warn", role: "status", hidden: true });
   const boton = h("button", { class: "boton sec chico", type: "button", disabled: true }, "Ver");
   lista.disabled = true;
-  const llenar = (ops, hayCatalogo) => {
+  const llenar = (ops, hayCatalogo, avisos = []) => {
     lista.replaceChildren(h("option", { value: "" }, ops.length ? "Elige una persona…" : "Sin personas en el catálogo"), ...ops.map((o, i) => h("option", { value: String(i) }, o.texto)));
     lista.disabled = boton.disabled = !ops.length;
     if (!hayCatalogo) { aviso.textContent = AVISO_SIN_CATALOGO; aviso.hidden = false; }
+    else if (avisos.length) { aviso.textContent = avisos.join(" "); aviso.hidden = false; }
   };
   const f = fuenteReal || fuente;
-  if (listaVC && listaVCDe === f) llenar(listaVC, true);
-  else leerTextoAcceso(f).then(texto => {
+  if (listaVC && listaVCDe === f) llenar(listaVC, true, avisosVC);
+  else (async () => {
+    const texto = await leerTextoAcceso(f);
+    // carpetas hermanas declaradas en `vercomo_en`: se lee el acceso de cada una (en línea, con la cuenta de quien administra)
+    const adicionales = [], fallidas = [];
+    for (const c of texto === null ? [] : carpetasVerComo(texto)) {
+      const fi = fuenteInicioDe(f, c), t = fi ? await leerTextoAcceso(fi) : null;
+      if (t === null) fallidas.push(c); else adicionales.push({ carpeta: c, texto: t, fuente: fi });
+    }
     if ((fuenteReal || fuente) !== f) return;
-    listaVC = texto === null ? [] : opcionesVerComo(texto); listaVCDe = f;
-    llenar(listaVC, texto !== null);
-  });
+    listaVC = texto === null ? [] : opcionesVerComo(texto, adicionales).map(o => o.origen ? { ...o, fuente: adicionales.find(a => a.carpeta === o.origen).fuente } : o);
+    avisosVC = fallidas.map(avisoCarpetaIlegible); listaVCDe = f;
+    llenar(listaVC, texto !== null, avisosVC);
+  })();
   boton.addEventListener("click", () => verComo(lista, aviso));
   return h("div", { class: "vercomo", role: "group", "aria-label": "Ver como otra persona" },
     h("label", { for: "vercomo-persona" }, "Ver como…"), lista, boton, aviso);
@@ -229,12 +239,14 @@ async function verComo(lista, aviso) {
   aviso.hidden = true;
   const f = fuenteReal || fuente;
   if (!elegida || !adminReal || !miVista || !f || f.tipo !== "graph") return;
-  const texto = await leerTextoAcceso(f);
+  // una persona de otra carpeta declarada se resuelve con el catálogo de esa carpeta y su carpeta de inicio como punto de partida
+  const origen = elegida.origen && elegida.fuente ? elegida.fuente : null;
+  const texto = await leerTextoAcceso(origen || f);
   const idn = texto === null ? null : identidadPorLlave(texto, elegida.llave);
   if ((fuenteReal || fuente) !== f || !adminReal) return;
   if (!idn) { aviso.textContent = texto === null ? AVISO_SIN_CATALOGO : AVISO_SIN_ENTRADA; aviso.hidden = false; return; }
   // la carpeta principal es la del enlace de esa persona (su `inicio`); sin ella se queda la de quien administra, filtrada por su lista
-  const principal = idn.inicio ? fuenteHermana(f, idn.inicio) : null;
+  const principal = idn.inicio ? fuenteHermana(origen || f, idn.inicio) : origen;
   fuenteReal = f; inicioSim = principal ? idn.inicio : null;
   vistaComo = idn.etiquetas;
   gerencia = idn.gerencia; etiquetas = idn.etiquetas; accesoRoto = false;
@@ -261,7 +273,7 @@ function ponerFranja() {
   franja.replaceChildren(h("span", {}, textoFranja(vistaComo, inicioSim)), h("button", { class: "boton sec chico", type: "button", onclick: volverAMiVista }, "Volver a mi vista"));
 }
 
-function olvidarVerComo() { adminReal = false; miVista = null; vistaComo = null; fuenteReal = null; inicioSim = null; listaVC = null; listaVCDe = null; ponerFranja(); }
+function olvidarVerComo() { adminReal = false; miVista = null; vistaComo = null; fuenteReal = null; inicioSim = null; listaVC = null; listaVCDe = null; avisosVC = []; ponerFranja(); }
 
 function ruta() { const m = location.hash.match(/^#\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; }
 

@@ -1,7 +1,11 @@
 """
 crear_acceso.py — arma sit-acceso.json (catálogo de acceso de SIT) a partir de una hoja local de correo y etiquetas.
 
-    python crear_acceso.py --hoja <hoja.csv|hoja.xlsx> --salida <carpeta\\sit-acceso.json> [--carpetas "Etiqueta=carpeta1,carpeta2" ...]
+    python crear_acceso.py --hoja <hoja.csv|hoja.xlsx> --salida <carpeta\\sit-acceso.json> [--carpetas "Etiqueta=carpeta1,carpeta2" ...] [--vercomo-en carpeta1,carpeta2]
+
+--vercomo-en escribe el campo `vercomo_en`: carpetas hermanas cuyo catálogo de acceso se suma a la lista de "Ver como" del Administrador
+(de 1 a 5 nombres simples; no cambia el acceso de nadie). La herramienta escribe el archivo completo desde la hoja: no conserva los
+campos `rotulos` ni `inicio` de un archivo editado a mano.
 
 --carpetas (repetible) dice qué carpetas hermanas de la del enlace lee cada etiqueta, por ejemplo --carpetas "Dirección=facturacion,indicadores".
 La etiqueta "Administrador" no la necesita: lee todas las carpetas hermanas que tengan catálogo. Las carpetas "acceso" y "marca" son del
@@ -111,10 +115,25 @@ def armar_carpetas(especificaciones):
     return carpetas, errores
 
 
-def escribir(salida, personas, carpetas=None):
+MAX_VERCOMO = 5
+
+
+def armar_vercomo(texto):
+    """De 'carpeta1,carpeta2' a [carpetas] para el campo `vercomo_en`. Devuelve (lista, errores)."""
+    nombres = [n.strip() for n in (texto or "").split(",") if n.strip()]
+    malas = [n for n in nombres if not NOMBRE_CARPETA.match(n) or n.lower() in RESERVADAS]
+    repetidas = len({n.lower() for n in nombres}) != len(nombres)
+    if not nombres or malas or repetidas or len(nombres) > MAX_VERCOMO:
+        return [], ["--vercomo-en: use carpeta1,carpeta2 (de 1 a %d nombres simples, sin repetir ni usar las reservadas)" % MAX_VERCOMO]
+    return nombres, []
+
+
+def escribir(salida, personas, carpetas=None, vercomo_en=None):
     datos = {"contrato": "acceso/1", "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "personas": personas}
     if carpetas:
         datos["carpetas"] = carpetas
+    if vercomo_en:
+        datos["vercomo_en"] = vercomo_en
     temporal = salida + ".escribiendo"
     with open(temporal, "w", encoding="utf-8", newline="\n") as f:
         json.dump(datos, f, ensure_ascii=False, indent=1)
@@ -137,12 +156,14 @@ def main(argv):
     personas, errores = armar(filas)
     especificaciones = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--carpetas"]
     carpetas, errores_carpetas = armar_carpetas(especificaciones)
-    for e in errores + errores_carpetas:
+    texto_vercomo = opcion("--vercomo-en")
+    vercomo_en, errores_vercomo = armar_vercomo(texto_vercomo) if texto_vercomo is not None else ([], [])
+    for e in errores + errores_carpetas + errores_vercomo:
         print("crear_acceso:", e)
-    if errores or errores_carpetas:
+    if errores or errores_carpetas or errores_vercomo:
         return 1
-    escribir(salida, personas, carpetas)
-    print("crear_acceso: %d personas escritas%s." % (len(personas), " y las carpetas de %d etiquetas" % len(carpetas) if carpetas else ""))
+    escribir(salida, personas, carpetas, vercomo_en)
+    print("crear_acceso: %d personas escritas%s%s." % (len(personas), " y las carpetas de %d etiquetas" % len(carpetas) if carpetas else "", " y %d carpetas para 'Ver como'" % len(vercomo_en) if vercomo_en else ""))
     return 0
 
 

@@ -206,6 +206,13 @@ export function fuenteHermana(f, nombre) {
   return r && r.host === f.host ? new FuenteSP(r.host, r.carpeta, nombre) : null;
 }
 
+// La carpeta `inicio` de una carpeta hermana declarada para "Ver como" (el enlace de sus personas): su catálogo de acceso es la
+// carpeta `acceso` que está junto a ella. null si el nombre no vale o no hay carpeta padre. Mismo dominio y biblioteca.
+export function fuenteInicioDe(f, carpeta) {
+  const h = fuenteHermana(f, carpeta);
+  return h ? new FuenteSP(h.host, h.carpeta + "/inicio", carpeta) : null;
+}
+
 // Los nombres de las carpetas hermanas de la del enlace (las que hay junto a ella en su carpeta padre). Nunca lanza: [] si no se pudo leer.
 export async function listarHermanas(f) {
   const r = f && f.tipo === "graph" ? rutaAcceso({ host: f.host, carpeta: f.carpeta }, "x") : null;

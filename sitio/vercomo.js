@@ -52,12 +52,24 @@ export function identidadPorLlave(textoAcceso, llave) {
 
 // La lista desplegable de "Ver como": las personas del catálogo que no son Administrador, con su rótulo (el puesto, si el archivo lo
 // trae) y sus etiquetas. Devuelve [{ llave, texto }] ordenada por texto. Sin rótulo se lee "Sin rótulo" y sus etiquetas entre paréntesis.
-export function opcionesVerComo(textoAcceso) {
-  const lista = listarPersonas(textoAcceso).filter(p => !esAdministrador(p.etiquetas));
-  return lista
-    .map(p => ({ llave: p.llave, texto: (p.rotulo || "Sin rótulo") + " (" + p.etiquetas.join(", ") + ")" }))
+// `adicionales` ([{ carpeta, texto }]) suma las personas del catálogo de acceso de otras carpetas hermanas: cada una lleva su `origen`
+// (la carpeta) y se rotula con él entre corchetes. Después de las propias, en el orden dado, cada carpeta ordenada por texto. Una
+// persona que ya salió antes (misma llave) no se repite; un Administrador de otro catálogo se omite; un texto ilegible aporta 0 personas.
+export const MAX_ORIGENES = 5;
+export function opcionesVerComo(textoAcceso, adicionales = []) {
+  const de = (texto, origen) => listarPersonas(texto)
+    .filter(p => !esAdministrador(p.etiquetas))
+    .map(p => ({ llave: p.llave, texto: (p.rotulo || "Sin rótulo") + " (" + p.etiquetas.join(", ") + ")" + (origen ? " [" + origen + "]" : ""), ...(origen ? { origen } : {}) }))
     .sort((a, b) => a.texto.localeCompare(b.texto, "es"));
+  const salida = de(textoAcceso, null), vistas = new Set(salida.map(o => o.llave));
+  for (const a of (Array.isArray(adicionales) ? adicionales : []).slice(0, MAX_ORIGENES)) {
+    if (!a || typeof a.carpeta !== "string" || typeof a.texto !== "string") continue;
+    for (const o of de(a.texto, a.carpeta)) if (!vistas.has(o.llave)) { vistas.add(o.llave); salida.push(o); }
+  }
+  return salida;
 }
+
+export const avisoCarpetaIlegible = carpeta => "No se pudo leer el catálogo de acceso de " + carpeta + ".";
 
 // En "Ver como" el catálogo de la carpeta del enlace es el de quien administra, no el de la otra persona. Sus tableros (los que no
 // traen `origen`) sólo se conservan si esa carpeta (`propia`) está en la lista de la persona; los de las hermanas ya vienen de su lista.
