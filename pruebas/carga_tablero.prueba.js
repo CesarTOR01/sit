@@ -59,11 +59,12 @@ function armar(opc = {}) {
   });
   const fuente = origenDe(null);
   const hermana = origenDe("facturacion");
+  const baseSim = origenDe("rama");
   const params = {
-    id: "t1", o: opc.o === undefined ? null : opc.o, fuente, rutaCatalogo: CATALOGO,
+    id: "t1", o: opc.o === undefined ? null : opc.o, fuente, base: opc.base ? baseSim : undefined, rutaCatalogo: CATALOGO,
     perfil: async () => { n.perfil++; log.push("ini:perfil"); await tick(); log.push("fin:perfil"); if (opc.perfilFalla) throw new Error("sin perfil"); return { nombre: "Persona Ficticia", departamento: "Ventas", llave: "x" }; },
     identidad: async (f, p) => { n.identidad++; opc.alIdentidad && opc.alIdentidad(f, p); log.push("ini:acceso"); await tick(); log.push("fin:acceso"); return opc.idn || IDN; },
-    fuenteHermana: (f, carpeta) => { n.hermana++; return opc.sinHermana ? null : (carpeta === "facturacion" ? hermana : origenDe(carpeta)); },
+    fuenteHermana: (f, carpeta) => { n.hermana++; n.hermanaDe = f; return opc.sinHermana ? null : (carpeta === "facturacion" ? hermana : origenDe(carpeta)); },
     visiblesParaGerencia: opc.visibles || ((ts) => ts),
     esAdministrador: et => Array.isArray(et) && et.includes("Administrador"),
     catalogoNoDisponible: e => !!e && e.codigo === "no-existe",
@@ -78,7 +79,7 @@ function armar(opc = {}) {
       preparando: () => { eventos.preparando++; },
     },
   };
-  return { params, log, n, rutas, esperas, marcas, eventos, fuente, hermana };
+  return { params, log, n, rutas, esperas, marcas, eventos, fuente, hermana, baseSim };
 }
 async function correr(opc) { const m = armar(opc); const res = await cargarTablero(m.params); return { res, ...m }; }
 const pos = (log, s) => log.indexOf(s);
@@ -153,6 +154,31 @@ for (const o of ["acceso", "marca", "indicadores", "../x", "a/b", "", "facturaci
 {
   const { res, n } = await correr({ o: "facturacion", sinHermana: true, cat: () => ({ contrato: "visor/1", tableros: [renglon(S1)] }), archivo: () => T1 });
   igual([res.estado, n.cat], ["no_existe", 0], "con o: si la fuente no puede abrir la hermana, no_existe");
+}
+
+/* ---- `base`: la carpeta principal de una vista simulada ("Ver como"); sólo Administrador ---- */
+const ADMIN = { ...IDN, etiquetas: ["Administrador"], carpetas: [] };
+{
+  const { res, log, n, rutas, baseSim, fuente } = await correr({ base: true, idn: ADMIN, cat: () => ({ contrato: "visor/1", tableros: [renglon(S1)] }), archivo: () => T1 });
+  igual([res.estado, res.origen === baseSim], ["ok", true], "con base: el catálogo y el archivo salen de la carpeta simulada");
+  igual(rutas, ["rama/t1.html"], "con base: el archivo sale de la base, no de la carpeta del enlace");
+  igual(log.some(x => x === "ini:" + CATALOGO || x === "ini:t1.html"), false, "con base: nada se lee de la carpeta del enlace");
+  igual(pos(log, "fin:acceso") < pos(log, "ini:rama/" + CATALOGO), true, "con base: el acceso (de la carpeta del enlace) va antes que el catálogo");
+  igual([n.identidad, n.hermana], [1, 0], "con base y sin o: un acceso y ninguna hermana");
+  igual(res.origen === fuente, false, "con base: el origen no es la fuente del enlace");
+}
+{
+  const { res, n, log } = await correr({ base: true, idn: IDN, cat: () => ({ contrato: "visor/1", tableros: [renglon(S1)] }), archivo: () => T1 });
+  igual([res.estado, n.cat, n.arch], ["no_existe", 0, 0], "con base y sin ser Administrador: no_existe y no se lee el catálogo ni el archivo");
+  igual(log.some(x => x.includes(CATALOGO)), false, "con base y sin ser Administrador: ni el catálogo");
+}
+{
+  const { res, n, hermana, baseSim } = await correr({ base: true, o: "facturacion", idn: ADMIN, cat: () => ({ contrato: "visor/1", tableros: [renglon(S1)] }), archivo: () => T1 });
+  igual([res.estado, res.origen === hermana, n.hermanaDe === baseSim], ["ok", true, true], "con base y o: la hermana se cuenta desde la base, no desde la carpeta del enlace");
+}
+{
+  const { res, n } = await correr({ base: true, o: "acceso", idn: ADMIN, cat: () => ({ contrato: "visor/1", tableros: [renglon(S1)] }), archivo: () => T1 });
+  igual([res.estado, n.cat], ["no_existe", 0], "con base y o reservada: no_existe sin leer el catálogo");
 }
 
 /* ================= 3. catálogo ================= */

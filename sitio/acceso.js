@@ -40,6 +40,17 @@ export function rutaAcceso(ubicacion, nombre) {
   return { host: ubicacion.host, carpeta: "/" + padre.join("/") + "/" + nombre };
 }
 
+// La carpeta de una vista simulada ("Ver como") que no es la del enlace: `v` es una ruta de 1 a 3 nombres simples, contada desde la
+// carpeta padre de la del enlace (por ejemplo "otra_carpeta/inicio"). Sin `..`, sin las reservadas del sitio y en la misma biblioteca.
+// Devuelve {host, carpeta} o null.
+export function rutaRelativa(ubicacion, v) {
+  if (typeof v !== "string") return null;
+  const tramos = v.split("/");
+  if (tramos.length > 3 || tramos.some(t => !NOMBRE_CARPETA.test(t) || CARPETAS_RESERVADAS.includes(t.toLowerCase()))) return null;
+  const r = rutaAcceso(ubicacion, tramos[0]);
+  return r ? { host: r.host, carpeta: r.carpeta + tramos.slice(1).map(t => "/" + t).join("") } : null;
+}
+
 const esObjeto = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const esEtiqueta = e => typeof e === "string" && e.trim() !== "" && e.length <= MAX_LARGO;
 

@@ -4,7 +4,7 @@ import "./guardia.js";
 import { h } from "./comun.js";
 import { haySesion, puedeLeerArchivos, cerrarSesion, recordarDestino } from "./auth.js";
 import { marcarSalida } from "./reentrada.js";
-import { abrirCatalogo, fuenteHermana, perfil, identidad, textoError, catalogoNoDisponible, AVISO_CATALOGO } from "./graph.js";
+import { abrirCatalogo, fuenteHermana, fuenteRelativa, perfil, identidad, textoError, catalogoNoDisponible, AVISO_CATALOGO } from "./graph.js";
 import { visiblesParaGerencia, esAdministrador } from "./gerencias.js";
 import { sha256 } from "./fuente.js";
 import { CONFIG } from "./config.js";
@@ -56,11 +56,14 @@ const fechaCorta = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.s
   try {
     const fuente = await abrirCatalogo();
     $("salir").hidden = false;
+    // `v`: la carpeta principal de una vista simulada ("Ver como"); sólo la admite quien es Administrador (lo comprueba cargarTablero)
+    const v = consulta.get("v"), base = v === null ? null : fuenteRelativa(fuente, v);
+    if (v !== null && !base) { aviso("Ese tablero no existe o no se muestra en esta página."); return; }
     let barra = null, texto = null;
     // el orden de las lecturas (perfil, acceso y catálogo a la vez, archivo), el sello y la compresión los resuelve carga_tablero.js;
     // aquí sólo se pinta lo que va pasando
     const r = await cargarTablero({
-      id, o: consulta.get("o"), fuente, rutaCatalogo: CONFIG.catalogo,
+      id, o: consulta.get("o"), fuente, base, rutaCatalogo: CONFIG.catalogo,
       perfil, identidad, fuenteHermana, visiblesParaGerencia, esAdministrador, catalogoNoDisponible, sha256, marca,
       esperar: ms => new Promise(listo => setTimeout(listo, ms)),
       leerArchivo: (origen, ruta) => origen.leer(ruta,

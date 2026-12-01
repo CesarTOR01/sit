@@ -52,8 +52,8 @@ igual(/localStorage|sessionStorage|innerHTML/.test(menu), false, "menú: no guar
 /* ---- tableros embebidos de carpetas hermanas: el enlace lleva la carpeta (o) y ver.js la valida ---- */
 const verjs = leer("../sitio/carga_tablero.js") + leer("../sitio/ver.js"); // la validación de la carpeta y las lecturas viven en carga_tablero.js
 igual(/"ver\.html\?t=" \+ encodeURIComponent\(t\.id\) \+ \(o \? "&o=" \+ encodeURIComponent\(o\) : ""\)/.test(app) && /origenDeEnlace\(t, inicioSim,/.test(app), true, "app.js: el enlace de un embebido de hermana lleva &o=<carpeta>, el de la carpeta del enlace no");
-igual(/carpetaDeEmbebido\(\{ origen: o, administrador: esAdministrador\(idn\.etiquetas\), configuradas: idn\.carpetas, propia: nombreDeCarpeta\(fuente\.carpeta\) \}\)/.test(verjs), true, "ver.js: la carpeta o se valida con las reglas de la persona");
-igual(/origen = carpeta \? fuenteHermana\(fuente, carpeta\) : null/.test(verjs) && /if \(!origen\) return \{ estado: "no_existe" \};/.test(verjs) && /r\.estado === "no_existe"\) \{ aviso\("Ese tablero no existe o no se muestra en esta página\."\)/.test(verjs), true, "ver.js: una carpeta no válida o que no le toca dice lo mismo que un tablero que no existe");
+igual(/carpetaDeEmbebido\(\{ origen: o, administrador: esAdministrador\(idn\.etiquetas\), configuradas: idn\.carpetas, propia: nombreDeCarpeta\(raiz\.carpeta\) \}\)/.test(verjs), true, "ver.js: la carpeta o se valida con las reglas de la persona");
+igual(/origen = carpeta \? fuenteHermana\(raiz, carpeta\) : null/.test(verjs) && /if \(!origen\) return \{ estado: "no_existe" \};/.test(verjs) && /r\.estado === "no_existe"\) \{ aviso\("Ese tablero no existe o no se muestra en esta página\."\)/.test(verjs), true, "ver.js: una carpeta no válida o que no le toca dice lo mismo que un tablero que no existe");
 igual((verjs.match(/origen\.leer\(/g) || []).length === 5 && !/\bfuente\.(leer|metadatos)\(/.test(verjs) && !/metadatos/.test(verjs), true, "carga_tablero.js y ver.js: catálogo, archivo y relectura salen de la carpeta del tablero, y ya no piden metadatos");
 
 /* ---- lo que no debe entrar a vistas.js: sesión, red, almacenamiento ---- */

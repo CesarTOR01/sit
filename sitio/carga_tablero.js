@@ -42,19 +42,26 @@ export async function cargarTablero(a) {
   (ui.perfil || sinHacer)(p);
   marca("perfil");
 
-  let origen = fuente, idn, lectura;
+  // `base` (opcional, sólo Administrador): la carpeta principal de una vista simulada ("Ver como"); el acceso sale siempre de la carpeta del
+  // enlace (`fuente`), pero el catálogo y las hermanas (`o`) se cuentan desde `base`
+  const base = a.base || null, raiz = base || fuente;
+  let origen = raiz, idn, lectura;
   const leerCat = () => leerCatalogoDe(origen, rutaCatalogo);
   const intentar = () => leerCat().then(cat => ({ cat }), error => ({ error }));
-  if (o === null || o === undefined) {
+  if ((o === null || o === undefined) && !base) {
     // el catálogo de tableros está en la carpeta del enlace: no depende del de acceso, así que se leen a la vez
     [idn, lectura] = await Promise.all([identidad(fuente, p), intentar()]);
   } else {
-    // `o`: el tablero está en una carpeta hermana; sólo se abre si a la persona le toca esa carpeta (Administrador: cualquiera; otra etiqueta: las de su lista)
     idn = await identidad(fuente, p);
-    const carpeta = carpetaDeEmbebido({ origen: o, administrador: esAdministrador(idn.etiquetas), configuradas: idn.carpetas, propia: nombreDeCarpeta(fuente.carpeta) });
-    origen = carpeta ? fuenteHermana(fuente, carpeta) : null;
-    if (!origen) return { estado: "no_existe" };
-    lectura = await intentar();
+    if (base && !esAdministrador(idn.etiquetas)) return { estado: "no_existe" };
+    if (o === null || o === undefined) lectura = await intentar();
+    else {
+      // `o`: el tablero está en una carpeta hermana; sólo se abre si a la persona le toca esa carpeta (Administrador: cualquiera; otra etiqueta: las de su lista)
+      const carpeta = carpetaDeEmbebido({ origen: o, administrador: esAdministrador(idn.etiquetas), configuradas: idn.carpetas, propia: nombreDeCarpeta(raiz.carpeta) });
+      origen = carpeta ? fuenteHermana(raiz, carpeta) : null;
+      if (!origen) return { estado: "no_existe" };
+      lectura = await intentar();
+    }
   }
   marca("acceso y catálogo");
   if (lectura.error) {

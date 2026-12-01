@@ -2,7 +2,7 @@
 // Usa correos y dominios ficticios (dominio reservado .invalid) y un servidor simulado de SharePoint y Graph.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { hashCorreo, rutaAcceso, interpretarAcceso, MAX_BYTES, MAX_CARPETAS } from "../sitio/acceso.js";
+import { hashCorreo, rutaAcceso, rutaRelativa, interpretarAcceso, MAX_BYTES, MAX_CARPETAS } from "../sitio/acceso.js";
 import { visiblesParaGerencia, gerenciaDeEtiquetas, gerenciaDe, esGrupoDe, esAdministrador, repartoPorGerencia, idsDeGerencias, todasLasGerencias, GENERAL, ADMIN } from "../sitio/gerencias.js";
 
 let ok = 0, mal = 0;
@@ -35,6 +35,15 @@ igual(R("/personal/u/Documents/Raiz\\x/a"), null, "con contrabarra");
 igual(rutaAcceso({ host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/a" }, "../x"), null, "nombre con ..");
 igual(rutaAcceso({ host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/a" }, "a/b"), null, "nombre con diagonal");
 igual(rutaAcceso(null, "acceso"), null, "sin ubicación");
+{
+  const U = { host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/a" };
+  igual(rutaRelativa(U, "b"), { host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/b" }, "rutaRelativa: un tramo es una hermana");
+  igual(rutaRelativa(U, "b/r04"), { host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/b/r04" }, "rutaRelativa: dos tramos");
+  igual(rutaRelativa(U, "b/inicio/x"), { host: "h.invalid", carpeta: "/personal/u/Documents/Raiz/b/inicio/x" }, "rutaRelativa: tres tramos");
+  for (const v of ["", "b/", "/b", "b//c", "..", "b/..", "b/c/d/e", "acceso", "b/marca", "b\\c", "b c", 5, null, undefined]) igual(rutaRelativa(U, v), null, "rutaRelativa no válida: " + JSON.stringify(v));
+  igual(rutaRelativa(null, "b"), null, "rutaRelativa sin ubicación");
+  igual(rutaRelativa({ host: "h.invalid", carpeta: "/personal/u/Documents/a" }, "b"), null, "rutaRelativa: sin carpeta padre dentro de la biblioteca");
+}
 igual(R("/personal/u/Documents/Raiz/a", "otro.invalid").host, "otro.invalid", "el host es el del enlace");
 
 /* ---- interpretarAcceso ---- */

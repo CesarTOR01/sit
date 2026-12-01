@@ -3,7 +3,7 @@
 // así que esto no dice qué puede abrir la otra persona.
 // El correo se usa para calcular su llave y se descarta: no se guarda, no se imprime y no sale en el resultado.
 // Módulo sin DOM, red ni almacenamiento, para poder probarlo aparte.
-import { interpretarAcceso, listarPersonas } from "./acceso.js";
+import { interpretarAcceso, listarPersonas, rutaRelativa } from "./acceso.js";
 import { gerenciaDeEtiquetas, esAdministrador } from "./gerencias.js";
 
 export const MAX_CORREO = 254;
@@ -87,6 +87,19 @@ export function origenDeEnlace(t, inicio, propiaReal) {
   if (t && typeof t.origen === "string") return t.origen;
   if (typeof inicio !== "string" || !inicio || typeof propiaReal !== "string") return null;
   return inicio.toLowerCase() === propiaReal.toLowerCase() ? null : inicio;
+}
+
+// La carpeta principal de una vista simulada, como ruta contada desde la carpeta padre de la guardada (`real`), para el parámetro `v` de
+// ver.html: ahí ver.html abre el tablero con la identidad real y esa carpeta como punto de partida. null si es la misma carpeta guardada,
+// si está en otra biblioteca o si la ruta no vale (ver `rutaRelativa`).
+export function rutaSimulada(real, principal) {
+  if (!real || !principal || real.host !== principal.host || typeof real.carpeta !== "string" || typeof principal.carpeta !== "string") return null;
+  const a = real.carpeta.split("/").filter(Boolean), b = principal.carpeta.split("/").filter(Boolean);
+  const padre = a.slice(0, -1);
+  if (b.length <= padre.length || padre.some((p, i) => p !== b[i]) || a.join("/") === b.join("/")) return null;
+  const v = b.slice(padre.length).join("/");
+  const r = rutaRelativa({ host: real.host, carpeta: real.carpeta }, v);
+  return r && r.carpeta.split("/").filter(Boolean).join("/") === b.join("/") ? v : null;
 }
 
 // Texto de la franja fija mientras hay una vista simulada.

@@ -2,7 +2,7 @@
 // El perfil sale de Microsoft Graph; los archivos, de la API REST de SharePoint de la organización.
 import { CONFIG } from "./config.js";
 import { token, ErrorAuth } from "./auth.js";
-import { hashCorreo, rutaAcceso, interpretarAcceso, MAX_BYTES } from "./acceso.js";
+import { hashCorreo, rutaAcceso, rutaRelativa, interpretarAcceso, MAX_BYTES } from "./acceso.js";
 import { nombreEmblema, aImagen, MAX_SVG } from "./emblemas.js";
 import { gerenciaDe, gerenciaDeEtiquetas, GENERAL } from "./gerencias.js";
 import { leerConTope } from "./lecturatope.js";
@@ -204,6 +204,13 @@ export async function abrirCatalogo() {
 export function fuenteHermana(f, nombre) {
   const r = f && f.tipo === "graph" ? rutaAcceso({ host: f.host, carpeta: f.carpeta }, nombre) : null;
   return r && r.host === f.host ? new FuenteSP(r.host, r.carpeta, nombre) : null;
+}
+
+// La carpeta principal de una vista simulada ("Ver como"), dada como ruta `v` desde la carpeta padre de la del enlace (ver `rutaRelativa`).
+// null si la ruta no vale o cae en otro dominio.
+export function fuenteRelativa(f, v) {
+  const r = f && f.tipo === "graph" ? rutaRelativa({ host: f.host, carpeta: f.carpeta }, v) : null;
+  return r && r.host === f.host ? new FuenteSP(r.host, r.carpeta, v) : null;
 }
 
 // La carpeta `inicio` de una carpeta hermana declarada para "Ver como" (el enlace de sus personas): su catálogo de acceso es la

@@ -33,7 +33,7 @@ import { procesarRetorno, iniciarSesion, haySesion, cerrarSesion, puedeLeerArchi
 import { debeEntrarSolo, yaIntento, marcarIntento, limpiarIntento, salioAMano, marcarSalida } from "./reentrada.js";
 import { carpetasVerComo } from "./acceso.js";
 import { abrirCatalogo, fuenteHermana, fuenteInicioDe, listarHermanas, perfil, identidad, leerEmblemas, leerEmblemasDe, textoError, olvidarEquipo, leerUbicacion, tomarEnlaceDelFragmento, dejarPendiente, hayPendiente, tomarPendiente, hostConocido, configurarDesdeEnlace, mismaUbicacion, catalogoNoDisponible, AVISO_CATALOGO, ErrorGraph, leerTextoAcceso } from "./graph.js";
-import { identidadPorLlave, opcionesVerComo, avisoCarpetaIlegible, textoFranja, tablerosDeSuLista, origenDeEnlace, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
+import { identidadPorLlave, opcionesVerComo, avisoCarpetaIlegible, textoFranja, tablerosDeSuLista, origenDeEnlace, rutaSimulada, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
 
 // Lo primero de todo: si la dirección trae el enlace del catálogo (#c=...), se saca de la barra y se deja en espera
 // hasta que haya sesión. No se imprime, no se guarda en variables del sitio y se borra al usarlo.
@@ -60,7 +60,7 @@ let emblemas = {};
 // identidad real para volver a ella; vistaComo son las etiquetas de la vista simulada (null = la propia). Todo vive sólo en
 // memoria de la página: recargar vuelve a la vista propia.
 // fuenteReal es la carpeta del enlace de quien administra mientras la vista simulada lee la carpeta de inicio de la otra persona.
-let adminReal = false, miVista = null, vistaComo = null, franja = null, fuenteReal = null, inicioSim = null;
+let adminReal = false, miVista = null, vistaComo = null, franja = null, fuenteReal = null, inicioSim = null, principalSim = null;
 
 /* ---------- tema ---------- */
 aplicarTema(temaGuardado());
@@ -89,9 +89,13 @@ const errorConReintento = (mensaje, id) => h("div", {},
 
 // un embebido de una carpeta hermana se abre con `o` (el nombre de esa carpeta); el de la carpeta del enlace, sin él
 // (en "Ver como" los de la carpeta de inicio de la otra persona también lo llevan: ver.html abre con la carpeta guardada de quien administra)
+// (si la carpeta principal de la vista simulada no es la guardada, `v` la dice como ruta desde la carpeta padre de la guardada y `o` sólo
+// hace falta para los de una hermana suya: ver.html abre desde `v`)
 const hrefDe = t => {
-  const o = t.tipo === "embebido" ? origenDeEnlace(t, inicioSim, fuenteReal ? nombreDeCarpeta(fuenteReal.carpeta) : null) : null;
-  return t.tipo === "embebido" ? "ver.html?t=" + encodeURIComponent(t.id) + (o ? "&o=" + encodeURIComponent(o) : "") : "#/" + encodeURIComponent(t.id);
+  if (t.tipo !== "embebido") return "#/" + encodeURIComponent(t.id);
+  const v = fuenteReal && principalSim ? rutaSimulada(fuenteReal, principalSim) : null;
+  const o = v ? (typeof t.origen === "string" ? t.origen : null) : origenDeEnlace(t, inicioSim, fuenteReal ? nombreDeCarpeta(fuenteReal.carpeta) : null);
+  return "ver.html?t=" + encodeURIComponent(t.id) + (o ? "&o=" + encodeURIComponent(o) : "") + (v ? "&v=" + v.split("/").map(encodeURIComponent).join("/") : "");
 };
 
 /* ---------- pantallas ---------- */
@@ -247,7 +251,7 @@ async function verComo(lista, aviso) {
   if (!idn) { aviso.textContent = texto === null ? AVISO_SIN_CATALOGO : AVISO_SIN_ENTRADA; aviso.hidden = false; return; }
   // la carpeta principal es la del enlace de esa persona (su `inicio`); sin ella se queda la de quien administra, filtrada por su lista
   const principal = idn.inicio ? fuenteHermana(origen || f, idn.inicio) : origen;
-  fuenteReal = f; inicioSim = principal ? idn.inicio : null;
+  fuenteReal = f; inicioSim = principal ? idn.inicio : null; principalSim = principal;
   vistaComo = idn.etiquetas;
   gerencia = idn.gerencia; etiquetas = idn.etiquetas; accesoRoto = false;
   extras = { admin: false, carpetas: idn.carpetas };
@@ -260,7 +264,7 @@ async function volverAMiVista() {
   if (!miVista) return;
   ({ gerencia, etiquetas, accesoRoto, extras, emblema } = miVista);
   const f = fuenteReal || fuente;
-  vistaComo = null; fuenteReal = null; inicioSim = null;
+  vistaComo = null; fuenteReal = null; inicioSim = null; principalSim = null;
   ponerFranja();
   if (f) await conectar(f, CONFIG.catalogo);
 }
@@ -273,7 +277,7 @@ function ponerFranja() {
   franja.replaceChildren(h("span", {}, textoFranja(vistaComo, inicioSim)), h("button", { class: "boton sec chico", type: "button", onclick: volverAMiVista }, "Volver a mi vista"));
 }
 
-function olvidarVerComo() { adminReal = false; miVista = null; vistaComo = null; fuenteReal = null; inicioSim = null; listaVC = null; listaVCDe = null; avisosVC = []; ponerFranja(); }
+function olvidarVerComo() { adminReal = false; miVista = null; vistaComo = null; fuenteReal = null; inicioSim = null; principalSim = null; listaVC = null; listaVCDe = null; avisosVC = []; ponerFranja(); }
 
 function ruta() { const m = location.hash.match(/^#\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; }
 

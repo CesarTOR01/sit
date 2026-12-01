@@ -2,7 +2,7 @@
 // Usa correos inventados del dominio reservado .test y un servidor simulado de SharePoint.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { identidadComo, identidadPorLlave, esCorreo, textoFranja, tablerosDeSuLista, origenDeEnlace, MAX_CORREO, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "../sitio/vercomo.js";
+import { identidadComo, identidadPorLlave, esCorreo, textoFranja, tablerosDeSuLista, origenDeEnlace, rutaSimulada, MAX_CORREO, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "../sitio/vercomo.js";
 import { hashCorreo, MAX_BYTES } from "../sitio/acceso.js";
 import { visiblesParaGerencia, GENERAL } from "../sitio/gerencias.js";
 import { carpetasALeer } from "../sitio/catalogos.js";
@@ -203,6 +203,23 @@ igual(/\.franja-vercomo \{[^}]*position: fixed/.test(css) && /@media \(max-width
   igual(origenDeEnlace({ origen: 5 }, "x", "y"), "x", "origen que no es texto se ignora");
   const app2 = leer("../sitio/app.js");
   igual(/origenDeEnlace\(t, inicioSim, fuenteReal \? nombreDeCarpeta\(fuenteReal\.carpeta\) : null\)/.test(app2), true, "hrefDe usa origenDeEnlace con la carpeta real guardada");
+  // la carpeta principal de la vista simulada se pasa a ver.html como `v` (ruta desde la carpeta padre de la guardada)
+  const SIT = { host: "ejemplo.invalid", carpeta: "/personal/x/Documents/SIT/facturacion" };
+  const en = carpeta => ({ host: "ejemplo.invalid", carpeta });
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/facturacion_fv/r04")), "facturacion_fv/r04", "persona de otra carpeta: la rama dentro de la carpeta declarada");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/facturacion_fv/inicio")), "facturacion_fv/inicio", "sin inicio propio: la carpeta de inicio de la declarada");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/facturacion_nacional")), "facturacion_nacional", "una hermana de la guardada: un solo tramo");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/facturacion")), null, "la misma carpeta guardada: sin v");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/OTRA/facturacion_fv")), null, "fuera de la carpeta padre de la guardada: sin v");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/acceso")), null, "una reservada: sin v");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/a/b/c/d")), null, "más de tres tramos: sin v");
+  igual(rutaSimulada(SIT, en("/personal/x/Documents/SIT/a/../b")), null, "con '..': sin v");
+  igual(rutaSimulada(SIT, { host: "otro.invalid", carpeta: "/personal/x/Documents/SIT/facturacion_fv/r04" }), null, "otro dominio: sin v");
+  igual([rutaSimulada(null, SIT), rutaSimulada(SIT, null), rutaSimulada({}, {}), rutaSimulada(SIT, { host: SIT.host, carpeta: 5 })], [null, null, null, null], "entradas rotas no lanzan");
+  igual(/rutaSimulada\(fuenteReal, principalSim\)/.test(app2) && /principalSim = principal;/.test(app2), true, "hrefDe y verComo usan la carpeta principal simulada");
+  igual((app2.match(/principalSim = null/g) || []).length >= 3, true, "volver a mi vista y olvidar la limpian");
+  const ver2 = leer("../sitio/ver.js");
+  igual(/fuenteRelativa\(fuente, v\)/.test(ver2) && /base, rutaCatalogo/.test(ver2), true, "ver.js pasa la base a cargarTablero");
 }
 
 console.log(mal ? "FALLARON " + mal + " de " + (ok + mal) : "vercomo: " + ok + " de " + ok + " pruebas bien");
