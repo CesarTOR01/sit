@@ -115,7 +115,12 @@ function construir(b, tipo, W, x, series) {
     zona.addEventListener("pointerenter", () => mostrar(i));
     zona.addEventListener("pointermove", () => mostrar(i));
     zona.addEventListener("focus", () => mostrar(i));
-    zona.addEventListener("pointerleave", ocultar);
+    // con el ratón el valor se oculta al salir; con el dedo queda visible hasta tocar fuera de la zona de lectura
+    zona.addEventListener("pointerleave", e => {
+      if (!e || e.pointerType !== "touch") { ocultar(); return; }
+      const doc = svg.ownerDocument;
+      if (doc && doc.addEventListener) doc.addEventListener("pointerdown", ev => { if (!(ev.target && ev.target.classList && ev.target.classList.contains("zona") && svg.contains(ev.target))) ocultar(); }, { once: true });
+    });
     zona.addEventListener("blur", ocultar);
     svg.append(zona);
   });

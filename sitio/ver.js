@@ -70,9 +70,10 @@ const fechaCorta = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.s
         (n, total) => { if (total) { barra.max = total; barra.value = n; texto.textContent = "Descargando " + mb(n) + " de " + mb(total); } else texto.textContent = "Descargando " + mb(n); },
         s => { texto.textContent = "Esperando respuesta del servidor… " + s + " s"; }),
       ui: {
-        perfil: p => { if (p && p.nombre) $("sub").textContent = "Sesión de " + p.nombre; },
+        perfil: p => { if (p && p.nombre) { $("sub").textContent = "Sesión de " + p.nombre; $("sub").title = $("sub").textContent; } },
         encontrado: t => {
           $("titulo").textContent = t.titulo || "SIT";
+          $("titulo").title = t.titulo || "SIT";
           document.title = (t.titulo || "Tablero") + " · SIT";
           pintarEnlaces(t);
           barra = h("progress", { max: 1, value: 0 }); texto = h("p", { class: "sub-tab" }, "Descargando…");
