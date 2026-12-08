@@ -437,6 +437,7 @@ body.con-franja { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 @media (pointer: coarse) {
   .boton, .tabla-barra input, .mapa-gerencia li a, details.otras > summary { min-height: 44px; }
   .boton { min-width: 44px; }
+  .conectar input[type="text"], .conectar input[type="url"] { min-height: 44px; }
   th { padding-block: 12px; font-size: 14px; }
   nav.lateral .gm-items a { font-size: 14px; }
   .tabla-barra input, .vercomo input, .vercomo select, nav.lateral input, .conectar input[type="text"], .conectar input[type="url"] { font-size: 16px; }

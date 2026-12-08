@@ -15,6 +15,10 @@ function escala(lo, hi, n = 5) {
 
 const color = i => `var(--s${(i % 8) + 1})`;
 
+// Con el dedo, el valor de la gráfica queda visible hasta tocar fuera: cada documento tiene a lo más un escucha
+// `pointerdown` pendiente (el del último valor dejado), que se quita antes de agregar otro.
+const escuchaFuera = new WeakMap();
+
 // Marca del eje Y: respeta el formato del bloque (pct sale como porcentaje; los valores chicos conservan decimales).
 const EJE_PCT = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1 });
 const EJE_DEC = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
@@ -119,7 +123,12 @@ function construir(b, tipo, W, x, series) {
     zona.addEventListener("pointerleave", e => {
       if (!e || e.pointerType !== "touch") { ocultar(); return; }
       const doc = svg.ownerDocument;
-      if (doc && doc.addEventListener) doc.addEventListener("pointerdown", ev => { if (!(ev.target && ev.target.classList && ev.target.classList.contains("zona") && svg.contains(ev.target))) ocultar(); }, { once: true });
+      if (!doc || !doc.addEventListener) return;
+      const previo = escuchaFuera.get(doc);
+      if (previo) { doc.removeEventListener("pointerdown", previo.fn); if (previo.ocultar !== ocultar) previo.ocultar(); }
+      const fn = ev => { escuchaFuera.delete(doc); if (!(ev.target && ev.target.classList && ev.target.classList.contains("zona") && svg.contains(ev.target))) ocultar(); };
+      escuchaFuera.set(doc, { fn, ocultar });
+      doc.addEventListener("pointerdown", fn, { once: true });
     });
     zona.addEventListener("blur", ocultar);
     svg.append(zona);

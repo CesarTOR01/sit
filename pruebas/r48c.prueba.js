@@ -188,6 +188,76 @@ caso("no regresión: el bloque del diagnóstico sigue con sus tokens y alturas",
 caso("no regresión: dvh con respaldo en vh en lo que se tocó", /min-height: 60vh; min-height: 60dvh/.test(css) && /70vh\); max-height: min\(520px, 70dvh/.test(css));
 caso("no regresión: la franja de Ver como sigue fija y su regla de 440 px sigue en una sola línea", /\.franja-vercomo \{[^}]*position: fixed/.test(css) && /@media \(max-width: 440px\) \{[^\n]*\.franja-vercomo/.test(css));
 
+// ===== casos de r48c2 =====
+// F-32: el campo de dirección de la pantalla de conexión mide 44 px de alto con toque
+caso("F-32: los campos de texto y de dirección de la conexión miden 44 px de alto al tacto", ['.conectar input[type="text"]', '.conectar input[type="url"]'].every((s) => minAlto(s) === 44), "F-32");
+caso("F-32: la regla va dentro de @media (pointer: coarse) y no fuera", !base('.conectar input[type="text"]').some((r) => prop(r, "min-height") !== null) && !base('.conectar input[type="url"]').some((r) => prop(r, "min-height") !== null), "F-32");
+caso("F-32: la regla nueva no usa colores fijos ni !important", !/min-height: 44px[^}]*(!important|#[0-9a-fA-F]{3,8}\b)/.test(css.slice(css.indexOf('.conectar input[type="text"], .conectar input[type="url"] { min-height'))) , "F-32");
+
+// E-05: un solo escucha `pointerdown` por documento, con un DOM mínimo simulado
+let DOC = null;
+class Nodo {
+  constructor(tag, texto) { this.tag = tag; this.nodeType = texto === undefined ? 1 : 3; this.hijos = []; this.attrs = {}; this.hidden = false; this.style = {}; this.offsetWidth = 0; this.offsetHeight = 0; this.ownerDocument = DOC; this.escuchas = []; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === "hidden") this.hidden = true; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  get classList() { const c = (this.attrs.class || "").split(/\s+/); return { contains: (x) => c.includes(x) }; }
+  append(...n) { this.hijos.push(...n); }
+  replaceChildren(...n) { this.hijos = [...n]; }
+  contains(n) { return n === this || this.hijos.some((x) => x.contains && x.contains(n)); }
+  querySelectorAll(sel) { const clase = sel.replace(/^\./, ""); const out = []; const rec = (n) => { for (const x of n.hijos || []) { if (x.nodeType === 1) { if (x.classList.contains(clase)) out.push(x); rec(x); } } }; rec(this); return out; }
+  addEventListener(t, f, o) { this.escuchas.push({ t, f, once: !!(o && o.once) }); }
+  removeEventListener(t, f) { this.escuchas = this.escuchas.filter((e) => !(e.t === t && e.f === f)); }
+}
+DOC = new Nodo("#document");
+DOC.createElement = (t) => new Nodo(t);
+DOC.createElementNS = (_, t) => new Nodo(t);
+DOC.createTextNode = (t) => new Nodo("#text", String(t));
+const disparar = (n, tipo, ev) => { for (const e of [...n.escuchas]) if (e.t === tipo) { if (e.once) n.removeEventListener(tipo, e.f); e.f(ev); } };
+const buscar = (n, pred, out = []) => { for (const x of n.hijos || []) { if (x.nodeType === 1) { if (pred(x)) out.push(x); buscar(x, pred, out); } } return out; };
+globalThis.document = DOC;
+globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; } observe() { this.cb([{ contentRect: { width: 600 } }]); } };
+const { grafica } = await import("../sitio/graficas.js");
+const datos = { x: ["a", "b", "c"], series: [{ nombre: "uno", valores: [1, 2, 3] }], titulo: "prueba" };
+const armar = () => { const raiz = grafica(datos, "linea"); const svg = buscar(raiz, (n) => n.tag === "svg")[0]; const tip = buscar(raiz, (n) => n.classList.contains("tip"))[0]; const zonas = buscar(svg, (n) => n.classList.contains("zona")); return { svg, tip, zonas }; };
+const dedo = { pointerType: "touch" }, raton = { pointerType: "mouse" };
+const pd = () => DOC.escuchas.filter((e) => e.t === "pointerdown").length;
+{
+  const g = armar();
+  caso("E-05: la gráfica de prueba arma sus tres zonas de lectura y su valor oculto", g.zonas.length === 3 && g.tip.hidden === true);
+  disparar(g.zonas[0], "pointerenter", {});
+  caso("E-05: al entrar a una zona el valor se muestra", g.tip.hidden === false);
+  disparar(g.zonas[0], "pointerleave", dedo);
+  caso("E-05: una salida con el dedo deja un solo escucha pointerdown en el documento y el valor visible", pd() === 1 && g.tip.hidden === false, "E-05");
+  disparar(g.zonas[1], "pointerleave", dedo);
+  caso("E-05: dos salidas seguidas con el dedo dejan un solo escucha", pd() === 1, "E-05");
+  for (let i = 0; i < 5; i++) disparar(g.zonas[i % 3], "pointerleave", dedo);
+  caso("E-05: siete salidas seguidas con el dedo siguen dejando un solo escucha", pd() === 1, "E-05");
+  disparar(DOC, "pointerdown", { target: g.zonas[2] });
+  caso("E-05: tocar una zona de la misma gráfica consume el escucha y deja el valor visible", pd() === 0 && g.tip.hidden === false, "E-05");
+  disparar(g.zonas[0], "pointerleave", dedo);
+  disparar(DOC, "pointerdown", { target: new Nodo("div") });
+  caso("E-05: tocar fuera oculta el valor y no deja escuchas", g.tip.hidden === true && pd() === 0, "E-05");
+  disparar(g.zonas[0], "pointerenter", {});
+  disparar(g.zonas[0], "pointerleave", raton);
+  caso("E-05: con el ratón el valor se oculta al salir y no se agrega escucha", g.tip.hidden === true && pd() === 0, "E-05");
+  disparar(g.zonas[0], "pointerleave", dedo);
+  disparar(DOC, "pointerdown", { target: new Nodo("div") });
+  caso("E-05: un escucha ya consumido no se acumula con el siguiente", pd() === 0, "E-05");
+}
+{
+  const a = armar(), b = armar();
+  disparar(a.zonas[0], "pointerenter", {});
+  disparar(a.zonas[0], "pointerleave", dedo);
+  disparar(b.zonas[1], "pointerenter", {});
+  disparar(b.zonas[1], "pointerleave", dedo);
+  caso("E-05: con dos gráficas, salir de la segunda deja un solo escucha en el documento", pd() === 1, "E-05");
+  caso("E-05: con dos gráficas, el valor de la primera se oculta y el de la segunda queda", a.tip.hidden === true && b.tip.hidden === false, "E-05");
+  disparar(DOC, "pointerdown", { target: new Nodo("div") });
+  caso("E-05: tocar fuera oculta el de la segunda y no deja escuchas", b.tip.hidden === true && pd() === 0, "E-05");
+}
+caso("E-05: graficas.js quita el escucha anterior con removeEventListener y guarda uno por documento", /escuchaFuera = new WeakMap\(\)/.test(graficas) && /removeEventListener\("pointerdown"/.test(graficas) && /\{ once: true \}/.test(graficas), "E-05");
+caso("E-05: graficas.js no usa innerHTML, eval ni almacenamiento", !/innerHTML|eval\(|new Function|localStorage|sessionStorage/.test(graficas), "E-05");
+
 // ---- salida ----
 let pasan = 0, fallan = 0;
 for (const c of casos) {
