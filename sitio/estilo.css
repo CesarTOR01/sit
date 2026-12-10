@@ -456,3 +456,42 @@ body.con-franja { padding-bottom: var(--alto-franja, calc(88px + env(safe-area-i
 .diag-item.bad .diag-marca { color: var(--bad); }
 .diag-item .diag-detalle { flex-basis: 100%; font-size: 14px; color: var(--tinta2); }
 .diag-nota { font-size: 14px; color: var(--tinta2); margin: 0 0 8px; }
+/* r48d · Más del encabezado, menú a la vista en tableta (761 a 860 px) y portada compacta en móvil (hasta 760 px).
+   Una sola lista de tableros (menuLateral) sirve a las dos entradas; aquí sólo cambia cómo se presenta. */
+.banda { position: relative; }
+.mas { display: flex; align-items: center; gap: 12px; }
+.mas > summary { display: inline-block; list-style: none; cursor: pointer; }
+.mas > summary::-webkit-details-marker { display: none; }
+.mas > summary:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
+.mas-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (min-width: 761px) {
+  .mas, .mas-lista { display: contents; }
+  .mas::details-content { display: contents; }
+  .mas[open] > summary { display: none; }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .marco { grid-template-columns: 220px minmax(0, 1fr); }
+  nav.lateral { display: block; position: sticky; top: 12px; max-height: calc(100dvh - 24px); }
+  .menu-btn { display: none; }
+  .mapa-gerencias { grid-auto-rows: auto; }
+}
+@media (max-width: 760px) {
+  .mas > .mas-lista { display: none; }
+  .mas[open] > .mas-lista { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; position: absolute; top: 100%; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 20; min-width: 200px; max-width: calc(100% - 32px); padding: 8px; gap: 6px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; }
+  .mas-lista .pastilla { width: 100%; text-align: left; }
+  nav.lateral.abierto { padding: 8px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; max-height: 70vh; max-height: 70dvh; overflow: auto; }
+  .hero-gerencia { padding: 10px 14px; gap: 12px; margin-bottom: 14px; }
+  .hero-nombre { font-size: 22px; }
+  .hero-lema { font-size: 15px; margin-bottom: 6px; }
+  .g-arte { max-height: 96px; }
+  .emblema { max-height: 72px; }
+  .portada-tarjetas { gap: 10px; }
+  .tarjeta-tablero { padding: 12px 14px; }
+  .tarjeta-tablero .actualizado { margin-bottom: 8px; }
+}
+@media (pointer: coarse) { .mas > summary, .mas-lista .pastilla { min-height: 44px; min-width: 44px; } }
+/* a 440 px o menos el encabezado cabe en un renglón: Menu o Inicio, logo, título y Más; el título y el subtítulo se recortan con puntos suspensivos */
+@media (max-width: 440px) {
+  .banda-in > div:not(.disco):not(.espacio) { flex: 1 1 96px; min-width: 0; }
+  .banda h1, .banda .sub { -webkit-line-clamp: 1; line-clamp: 1; }
+}

@@ -18,10 +18,15 @@
     <img class="marca-iso marca-oscuro" src="marca/tornel-isotipo-oscuro.svg" alt="Laboratorios Tornel" width="44" height="42">
     <div><h1 id="marca">SIT</h1><div class="sub" id="marca-sub">Sistema de Información Tornel</div></div>
     <div class="espacio"></div>
-    <button class="pastilla" id="refrescar" hidden>Actualizar</button>
-    <button class="pastilla" id="cambiar" hidden>Cambiar fuente</button>
-    <button class="pastilla" id="olvidar" hidden>Olvidar este equipo</button>
-    <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+    <details class="mas" id="mas">
+      <summary class="pastilla">Más</summary>
+      <div class="mas-lista">
+        <button class="pastilla" id="refrescar" hidden>Actualizar</button>
+        <button class="pastilla" id="cambiar" hidden>Cambiar fuente</button>
+        <button class="pastilla" id="olvidar" hidden>Olvidar este equipo</button>
+        <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -31,6 +36,7 @@
 </div>
 <main class="conectar" id="conectar" tabindex="-1"></main>
 
+<script type="module" src="mas.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -23,14 +23,20 @@
     <span class="chip-banda" id="tiempo" hidden></span>
     <span class="chip-banda" id="aviso-relectura" role="status" hidden>No se pudo actualizar; se reintenta solo</span>
     <span class="enlaces-banda" id="enlaces" hidden></span>
-    <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
-    <button class="pastilla" id="salir" hidden>Cerrar sesión</button>
+    <details class="mas" id="mas">
+      <summary class="pastilla">Más</summary>
+      <div class="mas-lista">
+        <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+        <button class="pastilla" id="salir" hidden>Cerrar sesión</button>
+      </div>
+    </details>
   </div>
 </header>
 <main class="ver-estado" id="estado" tabindex="-1" aria-live="polite"></main>
 <!-- El tablero embebido corre aislado, dentro de marco.html (su propia política): sin acceso al token ni al almacenamiento de esta página.
      ver.js le pone la dirección y le manda el tablero como mensaje. -->
 <iframe id="marco" title="Tablero" sandbox="allow-scripts" hidden></iframe>
+<script type="module" src="mas.js"></script>
 <script type="module" src="ver.js"></script>
 </body>
 </html>
