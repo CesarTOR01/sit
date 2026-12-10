@@ -24,7 +24,7 @@ import { landing } from "./landing.js";
 import { gerenciaDe, visiblesParaGerencia, esAdministrador, idsDeGerencias, GENERAL } from "./gerencias.js";
 import { menuLateral, portadaView, tableroView } from "./vistas.js";
 import { temaGuardado, aplicarTema, alternarTema } from "./tema.js";
-import { nombreDeCarpeta } from "./catalogos.js";
+import { nombreDeCarpeta, textoAvisoTope } from "./catalogos.js";
 import { cargarMenu, armarMenu, alAbrir } from "./menu_carga.js";
 import { FuenteURL, FuenteArchivos, hayCarpeta, elegirCarpeta, carpetaGuardada, olvidarCarpeta, sha256, aTexto } from "./fuente.js";
 import { CONFIG } from "./config.js";
@@ -129,7 +129,9 @@ const visibles = ts => fuente && fuente.tipo === "graph" ? visiblesParaGerencia(
 
 // Inicio lleva a la portada (#/); va siempre primero, no lo filtra la búsqueda y se marca activo en la portada
 function pintarMenu() {
-  $("lateral").replaceChildren(...menuLateral({ tableros: visibles(portal.tableros), actualId, hrefDe, hrefInicio: "#/" }));
+  const tableros = visibles(portal.tableros), texto = textoAvisoTope(tableros.length, portal.descartados);
+  // si el catálogo pasó del tope, el menú lo dice al final (texto plano); sin recorte no se agrega nada
+  $("lateral").replaceChildren(...menuLateral({ tableros, actualId, hrefDe, hrefInicio: "#/" }), ...(texto ? [h("p", { class: "aviso warn aviso-tope", role: "status" }, texto)] : []));
 }
 
 // silencioso: relectura automática del tablero ya abierto; no muestra "Cargando…", no toca el menú, conserva la posición de

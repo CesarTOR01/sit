@@ -1,7 +1,7 @@
 // Carga del menú de tableros, sin DOM: lee el catálogo de cada carpeta, una lista de archivos por carpeta (en lugar de los
 // metadatos de cada tablero) y, al abrir un tablero, relee sólo el catálogo de su carpeta. Todo entra por parámetros (la fuente,
 // la lectura del catálogo, `listaDe`, el texto de los errores), así que se prueba con una fuente simulada que registra cada petición.
-import { carpetasALeer, unirCatalogos, nombreDeCarpeta } from "./catalogos.js";
+import { carpetasALeer, unirCatalogos, unirCatalogosConConteo, nombreDeCarpeta } from "./catalogos.js";
 
 const DUROS = ["red", "sin-sesion"];
 const esDuro = e => !!e && DUROS.includes(e.codigo);
@@ -87,9 +87,11 @@ export async function cargarMenu(p) {
 }
 
 // El menú que ve la persona a partir de lo leído: los tableros de la carpeta del enlace y los de las hermanas, ya unidos.
+// `descartados` cuenta los tableros válidos que quedaron fuera por el tope al unir (antes de `ajustar`); 0 si no hay recorte o la fuente no es de Graph.
 export function armarMenu(estado, f, ajustar = sinAjuste) {
-  const tableros = f.tipo === "graph" ? ajustar(unirCatalogos(estado.propia, estado.hermanos), f) : estado.propia;
-  return { ...estado.datos, tableros };
+  if (f.tipo !== "graph") return { ...estado.datos, tableros: estado.propia, descartados: 0 };
+  const unidos = unirCatalogosConConteo(estado.propia, estado.hermanos);
+  return { ...estado.datos, tableros: ajustar(unidos.tableros, f), descartados: unidos.descartados };
 }
 
 // Al abrir un tablero: relee sólo el catálogo (y la lista de archivos) de la carpeta a la que pertenece, la propia o la hermana de su

@@ -42,7 +42,9 @@ const valido = t => t !== null && typeof t === "object" && typeof t.id === "stri
 //   - los tableros mal formados,
 //   - los ids repetidos (gana la carpeta del enlace y, después, la primera hermana),
 //   - lo que pase de MAX_TABLEROS.
-export function unirCatalogos(principal, hermanos) {
+// Devuelve { tableros, descartados }: `descartados` cuenta los tableros válidos y no repetidos que se quedaron fuera por el tope
+// (los mal formados y los ids repetidos no cuentan).
+export function unirCatalogosConConteo(principal, hermanos) {
   const salida = [], ids = new Set();
   for (const t of Array.isArray(principal) ? principal : []) {
     if (!valido(t) || ids.has(t.id)) continue;
@@ -53,10 +55,19 @@ export function unirCatalogos(principal, hermanos) {
   for (const h of Array.isArray(hermanos) ? hermanos : []) {
     if (!h || typeof h.carpeta !== "string" || !NOMBRE_CARPETA.test(h.carpeta) || !Array.isArray(h.tableros)) continue;
     for (const t of h.tableros) {
-      if (salida.length >= MAX_TABLEROS) return salida;
       if (!valido(t) || ids.has(t.id)) continue;
       ids.add(t.id); salida.push({ ...t, origen: h.carpeta });
     }
   }
-  return salida.slice(0, MAX_TABLEROS);
+  const tableros = salida.slice(0, MAX_TABLEROS);
+  return { tableros, descartados: salida.length - tableros.length };
+}
+
+export const unirCatalogos = (principal, hermanos) => unirCatalogosConConteo(principal, hermanos).tableros;
+
+// El texto del aviso del menú cuando hubo recorte; "" si no hay nada que avisar. Texto plano: quien lo pinta lo entrega como texto.
+export function textoAvisoTope(mostrados, descartados) {
+  const m = Number.isSafeInteger(mostrados) && mostrados >= 0 ? mostrados : 0;
+  const d = Number.isSafeInteger(descartados) && descartados > 0 ? descartados : 0;
+  return d ? "Se muestran " + m + " de " + (m + d) + " tableros; los demás no caben en el menú." : "";
 }

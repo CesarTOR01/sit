@@ -222,6 +222,7 @@ iframe#marco { flex: 1 1 auto; width: 100%; border: 0; background: var(--tarjeta
 body.pagina-ver .banda-in:has(> .enlaces-banda:not([hidden])) { height: auto; min-height: 56px; flex-wrap: wrap; padding: 8px 0; row-gap: 6px; }
 
 nav.lateral:empty { display: none; }
+nav.lateral .aviso-tope { margin: 10px 0 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 
 /* landing de inicio de sesión */
 .landing { max-width: 1120px; margin: 0 auto; padding: 56px 24px 32px; min-height: calc(100dvh - 120px); display: flex; flex-direction: column; justify-content: center; }
