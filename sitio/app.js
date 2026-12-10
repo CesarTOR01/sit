@@ -33,7 +33,7 @@ import { procesarRetorno, iniciarSesion, haySesion, cerrarSesion, puedeLeerArchi
 import { debeEntrarSolo, yaIntento, marcarIntento, limpiarIntento, salioAMano, marcarSalida } from "./reentrada.js";
 import { carpetasVerComo } from "./acceso.js";
 import { abrirCatalogo, fuenteHermana, fuenteInicioDe, listarHermanas, perfil, identidad, leerEmblemas, leerEmblemasDe, textoError, olvidarEquipo, leerUbicacion, tomarEnlaceDelFragmento, dejarPendiente, hayPendiente, tomarPendiente, hostConocido, configurarDesdeEnlace, mismaUbicacion, catalogoNoDisponible, AVISO_CATALOGO, ErrorGraph, leerTextoAcceso } from "./graph.js";
-import { identidadPorLlave, opcionesVerComo, avisoCarpetaIlegible, textoFranja, tablerosDeSuLista, origenDeEnlace, rutaSimulada, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
+import { identidadPorLlave, opcionesVerComo, avisoCarpetaIlegible, textoFranja, observarAlto, tablerosDeSuLista, origenDeEnlace, rutaSimulada, AVISO_SIN_ENTRADA, AVISO_SIN_CATALOGO } from "./vercomo.js";
 
 // Lo primero de todo: si la dirección trae el enlace del catálogo (#c=...), se saca de la barra y se deja en espera
 // hasta que haya sesión. No se imprime, no se guarda en variables del sitio y se borra al usarlo.
@@ -60,7 +60,7 @@ let emblemas = {};
 // identidad real para volver a ella; vistaComo son las etiquetas de la vista simulada (null = la propia). Todo vive sólo en
 // memoria de la página: recargar vuelve a la vista propia.
 // fuenteReal es la carpeta del enlace de quien administra mientras la vista simulada lee la carpeta de inicio de la otra persona.
-let adminReal = false, miVista = null, vistaComo = null, franja = null, fuenteReal = null, inicioSim = null, principalSim = null;
+let adminReal = false, miVista = null, vistaComo = null, franja = null, observadorFranja = null, fuenteReal = null, inicioSim = null, principalSim = null;
 
 /* ---------- tema ---------- */
 aplicarTema(temaGuardado());
@@ -269,12 +269,19 @@ async function volverAMiVista() {
   if (f) await conectar(f, CONFIG.catalogo);
 }
 
-// La franja fija se ve en el menú, la portada y los tableros mientras haya una vista simulada.
+// La franja fija se ve en el menú, la portada y los tableros mientras haya una vista simulada. Mientras exista, un solo observador
+// mide su alto y lo deja en --alto-franja, que es el relleno inferior del cuerpo (estilo.css); al quitarla se suelta y se borra.
 function ponerFranja() {
   document.body.classList.toggle("con-franja", !!vistaComo);
-  if (!vistaComo) { if (franja) { franja.remove(); franja = null; } return; }
+  if (!vistaComo) {
+    if (observadorFranja) { observadorFranja.desconectar(); observadorFranja = null; }
+    if (franja) { franja.remove(); franja = null; }
+    document.body.style.removeProperty("--alto-franja");
+    return;
+  }
   if (!franja) { franja = h("div", { class: "franja-vercomo", role: "status" }); document.body.append(franja); }
   franja.replaceChildren(h("span", {}, textoFranja(vistaComo, inicioSim)), h("button", { class: "boton sec chico", type: "button", onclick: volverAMiVista }, "Volver a mi vista"));
+  if (!observadorFranja) observadorFranja = observarAlto(franja, relleno => document.body.style.setProperty("--alto-franja", relleno + "px"));
 }
 
 function olvidarVerComo() { adminReal = false; miVista = null; vistaComo = null; fuenteReal = null; inicioSim = null; principalSim = null; listaVC = null; listaVCDe = null; avisosVC = []; ponerFranja(); }

@@ -105,3 +105,47 @@ export function rutaSimulada(real, principal) {
 // Texto de la franja fija mientras hay una vista simulada.
 export const textoFranja = (etiquetas, inicio = null) =>
   "Vista como una persona del catálogo (etiquetas: " + (etiquetas || []).join(", ") + (typeof inicio === "string" && inicio ? "; enlace a la carpeta " + inicio : "") + ") · sólo presentación; el permiso real es el de SharePoint";
+
+// Relleno inferior del cuerpo mientras la franja fija está puesta: su alto medido (entero hacia arriba, con tope de 600 px) más una
+// holgura chica. El alto de la franja ya incluye su propio relleno inferior (la zona segura), así que aquí no se suma otra vez.
+// null si `alto` no es un número finito mayor o igual que 0. Una holgura que no sea un número finito mayor o igual que 0 vale 8.
+export const MAX_ALTO_FRANJA = 600;
+export const HOLGURA_FRANJA = 8;
+export function rellenoParaFranja(alto, holgura = HOLGURA_FRANJA) {
+  if (typeof alto !== "number" || !Number.isFinite(alto) || alto < 0) return null;
+  const extra = typeof holgura === "number" && Number.isFinite(holgura) && holgura >= 0 ? holgura : HOLGURA_FRANJA;
+  return Math.ceil(Math.min(alto, MAX_ALTO_FRANJA)) + Math.ceil(extra);
+}
+
+// Mide el alto de `elemento` una vez y llama `aplicar(relleno)`; si hay ResizeObserver (`RO`) repite la medición en cada aviso.
+// Un alto que no vale no llama `aplicar`. Devuelve { desconectar }: desconecta el observador y es seguro llamarla más de una vez.
+// Sin `RO` mide una sola vez. Nunca lanza por un elemento sin `getBoundingClientRect` ni por un observador que no pueda observarlo.
+export function observarAlto(elemento, aplicar, RO = globalThis.ResizeObserver) {
+  let desconectado = false, observador = null;
+  const medir = () => {
+    let alto = null;
+    try {
+      if (elemento && typeof elemento.getBoundingClientRect === "function") alto = elemento.getBoundingClientRect().height;
+    } catch (_) {
+      alto = null;
+    }
+    const relleno = rellenoParaFranja(alto);
+    if (relleno !== null && typeof aplicar === "function") aplicar(relleno);
+  };
+  medir();
+  if (typeof RO === "function") {
+    try {
+      observador = new RO(() => { if (!desconectado) medir(); });
+      observador.observe(elemento);
+    } catch (_) {
+      observador = null;
+    }
+  }
+  return {
+    desconectar() {
+      if (desconectado) return;
+      desconectado = true;
+      if (observador) { try { observador.disconnect(); } catch (_) { /* nada que hacer */ } observador = null; }
+    },
+  };
+}

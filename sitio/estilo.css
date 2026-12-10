@@ -430,8 +430,8 @@ nav.lateral .gm-items a[aria-current="page"] { border-left: 0; background: color
 .vercomo .aviso { flex-basis: 100%; margin: 0; }
 .franja-vercomo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--warn-bg); color: var(--tinta); border-top: 2px solid var(--warn); font-weight: 600; }
 .franja-vercomo span { min-width: 0; overflow-wrap: anywhere; text-align: center; }
-body.con-franja { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-@media (max-width: 440px) { .franja-vercomo { padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); font-size: 13px; } body.con-franja { padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)); } .vercomo input, .vercomo select { flex-basis: 100%; } }
+body.con-franja { padding-bottom: var(--alto-franja, calc(88px + env(safe-area-inset-bottom, 0px))); }
+@media (max-width: 440px) { .franja-vercomo { padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); font-size: 13px; } body.con-franja { padding-bottom: var(--alto-franja, calc(152px + env(safe-area-inset-bottom, 0px))); } .vercomo input, .vercomo select { flex-basis: 100%; } }
 @media (pointer: coarse) { .vercomo input, .vercomo select, .vercomo .boton, .franja-vercomo .boton { min-height: 44px; } }
 /* toque (r48c): botones, caja de búsqueda de la tabla, enlaces del mapa, Otras opciones y encabezados de columna; campos a 16 px para que iOS no acerque la pantalla */
 @media (pointer: coarse) {
