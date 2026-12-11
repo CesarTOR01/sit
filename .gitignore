@@ -1,6 +1,9 @@
 # SIT es sólo código: nada de datos ni de configuración local.
 datos/
 *.json
+# contornos de mapa (dominio publico, sin datos): los dos unicos .json que se versionan, por nombre exacto
+!sitio/mapas/mapa_mexico.json
+!sitio/mapas/mapa_mundo.json
 *.csv
 *.xlsx
 *.db
