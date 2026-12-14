@@ -69,5 +69,5 @@ export const unirCatalogos = (principal, hermanos) => unirCatalogosConConteo(pri
 export function textoAvisoTope(mostrados, descartados) {
   const m = Number.isSafeInteger(mostrados) && mostrados >= 0 ? mostrados : 0;
   const d = Number.isSafeInteger(descartados) && descartados > 0 ? descartados : 0;
-  return d ? "Se muestran " + m + " de " + (m + d) + " tableros; los demás no caben en el menú." : "";
+  return d ? "Se muestran " + m + " tableros; los demás no caben en el menú." : "";
 }

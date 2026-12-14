@@ -88,12 +88,12 @@ igual([Array.isArray(unirCatalogos(P0, H0)), unirCatalogos.length, unirCatalogos
 igual([unirAnterior(muchos(310), [H("x", [T("x1")])]).length, unirCatalogos(muchos(310), [H("x", [T("x1")])]).length], [310, 300], "única diferencia: con la carpeta del enlace por encima del tope y una hermana con tableros, antes salían 310 y ahora 300");
 
 /* ---- 3. el texto del aviso ---- */
-igual(textoAvisoTope(300, 50), "Se muestran 300 de 350 tableros; los demás no caben en el menú.", "texto con 50 descartados");
-igual(textoAvisoTope(300, 1), "Se muestran 300 de 301 tableros; los demás no caben en el menú.", "texto con 1 descartado");
+igual(textoAvisoTope(300, 50), "Se muestran 300 tableros; los demás no caben en el menú.", "texto con 50 descartados");
+igual(textoAvisoTope(300, 1), "Se muestran 300 tableros; los demás no caben en el menú.", "texto con 1 descartado");
 igual([textoAvisoTope(300, 0), textoAvisoTope(5, 0), textoAvisoTope(0, 0)], ["", "", ""], "sin descartados no hay texto");
 igual([NaN, -1, "3", undefined, null, 2.5, Infinity].map(d => textoAvisoTope(300, d)), ["", "", "", "", "", "", ""], "un descartado que no es un entero positivo no produce aviso");
-igual([textoAvisoTope(undefined, 5), textoAvisoTope(-1, 5), textoAvisoTope("x", 5)], ["Se muestran 0 de 5 tableros; los demás no caben en el menú.", "Se muestran 0 de 5 tableros; los demás no caben en el menú.", "Se muestran 0 de 5 tableros; los demás no caben en el menú."], "unos mostrados que no son un entero valen 0");
-igual(textoAvisoTope(120, 30), "Se muestran 120 de 150 tableros; los demás no caben en el menú.", "N es lo mostrado más lo descartado");
+igual([textoAvisoTope(undefined, 5), textoAvisoTope(-1, 5), textoAvisoTope("x", 5)], ["Se muestran 0 tableros; los demás no caben en el menú.", "Se muestran 0 tableros; los demás no caben en el menú.", "Se muestran 0 tableros; los demás no caben en el menú."], "unos mostrados que no son un entero valen 0");
+igual(textoAvisoTope(120, 30), "Se muestran 120 tableros; los demás no caben en el menú.", "el texto lleva sólo lo mostrado: el total no aparece");
 igual(/[<>&"]/.test(textoAvisoTope(300, 50)), false, "el texto no lleva marcado");
 
 /* ---- 4. armarMenu con fuentes simuladas ---- */
@@ -149,7 +149,7 @@ function mundo(carpetas, ajustar) {
 {
   const w = mundo({ indicadores: carp("p", 350) }, (ts, fx) => ts.filter(t => !t.id.endsWith("7")));
   const m = armarMenu(await cargarMenu(w.P), w.P.f, w.P.ajustar);
-  igual([m.tableros.length, m.descartados, textoAvisoTope(m.tableros.length, m.descartados)], [270, 50, "Se muestran 270 de 320 tableros; los demás no caben en el menú."], "con la vista de otra persona: el conteo es el de la unión, antes del ajuste (el ajuste quita 30 de los 300)");
+  igual([m.tableros.length, m.descartados, textoAvisoTope(m.tableros.length, m.descartados)], [270, 50, "Se muestran 270 tableros; los demás no caben en el menú."], "con la vista de otra persona: el conteo es el de la unión, antes del ajuste (el ajuste quita 30 de los 300)");
 }
 {
   const t = muchos(350), m = armarMenu({ datos: { titulo: "x" }, propia: t, hermanos: [] }, { tipo: "carpeta" });
@@ -174,7 +174,7 @@ function mundo(carpetas, ajustar) {
 {
   const w = mundo({ indicadores: carp("p", 350, { titulo: "<b>Tablero</b> & \"x\"" }) }), m = armarMenu(await cargarMenu(w.P), w.P.f);
   const texto = textoAvisoTope(m.tableros.length, m.descartados);
-  igual([texto, texto.includes("<"), texto.includes("Tablero")], ["Se muestran 300 de 350 tableros; los demás no caben en el menú.", false, false], "los títulos de los tableros (con marcado) no entran al aviso");
+  igual([texto, texto.includes("<"), texto.includes("Tablero")], ["Se muestran 300 tableros; los demás no caben en el menú.", false, false], "los títulos de los tableros (con marcado) no entran al aviso");
 }
 
 /* ---- 5. el aviso en pantalla (DOM falso con la misma ayuda h del sitio) ---- */
@@ -192,7 +192,7 @@ const { h } = await import("../sitio/comun.js");
 {
   const raro = "<b>Se muestran</b> & \"x\"";
   const aviso = h("p", { class: "aviso warn aviso-tope", role: "status" }, textoAvisoTope(300, 50));
-  igual([aviso.tagName, aviso.atr.class, aviso.atr.role, aviso.children.length, aviso.textContent], ["P", "aviso warn aviso-tope", "status", 0, "Se muestran 300 de 350 tableros; los demás no caben en el menú."], "el aviso es un párrafo con role status, sólo texto y sin elementos dentro");
+  igual([aviso.tagName, aviso.atr.class, aviso.atr.role, aviso.children.length, aviso.textContent], ["P", "aviso warn aviso-tope", "status", 0, "Se muestran 300 tableros; los demás no caben en el menú."], "el aviso es un párrafo con role status, sólo texto y sin elementos dentro");
   const otro = h("p", { class: "aviso warn aviso-tope", role: "status" }, raro);
   igual([otro.children.length, otro.textContent], [0, raro], "la ayuda del sitio entrega cualquier texto como texto, nunca como HTML");
 }
