@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tablero de ensayo</title>
+<style>body{font:16px sans-serif;margin:12px} button{min-height:44px;margin:4px 4px 4px 0;padding:0 14px;font-size:16px} #b{display:none} pre{background:#eef;padding:8px;white-space:pre-wrap;font-size:14px}</style></head>
+<body><h2>Tablero de ensayo (datos inventados)</h2>
+<p id="x">Esperando el saludo de la página…</p>
+<button id="b">Descargar archivo de ejemplo</button>
+<button id="d">Pulsar dos veces seguidas</button>
+<button id="m">Nombre no permitido</button>
+<pre id="log"></pre>
+<script>
+var XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", log = document.getElementById("log"), espera = null;
+function p(t) { log.textContent += t + "\n"; }
+function zip(n) { var b = new Uint8Array(n); b[0] = 0x50; b[1] = 0x4b; b[2] = 3; b[3] = 4; for (var i = 4; i < n; i++) b[i] = i & 255; return b.buffer; }
+function bueno(k) { return { sit: "descarga", nombre: "Facturacion_bruta_Ejemplo_" + k + ".xlsx", tipo: XLSX, bytes: zip(5120) }; }
+function enviar(m, etq) {
+  parent.postMessage(m, "*", [m.bytes]); p("Enviado: " + etq);
+  if (espera) clearTimeout(espera);
+  espera = setTimeout(function () { p("Sin respuesta en 2.5 s: " + etq); espera = null; }, 2500);
+}
+addEventListener("message", function (e) {
+  var d = e.data; if (e.source !== parent || !d) return;
+  if (d.sit === "descarga_listo") { document.getElementById("b").style.display = "inline-block"; document.getElementById("x").textContent = "La página contestó: la descarga está disponible."; p("Recibido: descarga_listo"); }
+  else if (d.sit === "descarga_ok") { p("Recibido: descarga_ok (la página lanzó la descarga)"); if (espera) { clearTimeout(espera); espera = null; } }
+});
+parent.postMessage({ sit: "descarga_ping" }, "*");
+document.getElementById("b").onclick = function () { enviar(bueno(1), "descarga normal"); };
+document.getElementById("d").onclick = function () { enviar(bueno(2), "primera"); setTimeout(function () { enviar(bueno(3), "segunda, 0.3 s después"); }, 300); };
+document.getElementById("m").onclick = function () { var m = bueno(4); m.nombre = "../otro.xlsx"; enviar(m, "nombre no permitido"); };
+</script></body></html>
