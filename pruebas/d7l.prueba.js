@@ -170,6 +170,14 @@ igual(/e\.source !== w/.test(verMod) && /e\.origin !== ORIGEN_MARCO/.test(verMod
 igual(/revokeObjectURL/.test(verMod) && /createObjectURL/.test(verMod), true, "descarga_ver.js: crea y revoca la dirección");
 igual(/script-src 'self'/.test(verHtml) && !/script-src[^;]*unsafe/.test(verHtml), true, "ver.html: la política de scripts no se tocó");
 igual(typeof activarDescarga, "function", "activarDescarga se exporta");
+/* ---- la única escucha de mensajes de la página de arriba es la de descarga_ver.js, y exige ventana y origen ---- */
+import { readdirSync } from "node:fs";
+const sitio = new URL("../sitio/", import.meta.url);
+const conEscucha = readdirSync(sitio).filter(n => /\.(js|html)$/.test(n) && /addEventListener\(\s*["']message["']|\.onmessage\s*=|window\.onmessage|self\.onmessage/.test(readFileSync(new URL(n, sitio), "utf8"))).sort();
+igual(conEscucha, ["descarga_ver.js", "marco.html"], "sólo dos archivos del sitio escuchan mensajes: descarga_ver.js (página de arriba) y marco.html (relevo)");
+igual((verMod.match(/addEventListener\(\s*["']message["']/g) || []).length, 1, "descarga_ver.js pone una sola escucha");
+igual(/function atender\(e\)[\s\S]*?e\.source !== w[\s\S]*?e\.origin !== ORIGEN_MARCO[\s\S]*?esPing[\s\S]*?validarDescarga/.test(verMod), true, "la escucha comprueba ventana y origen antes de mirar el contenido");
+igual(/import\(|<script[^>]*\ssrc=/.test(verMod + verJs.replace(/^import .*$/gm, "")), false, "ni ver.js ni descarga_ver.js cargan código por otra vía");
 
 console.log(mal ? "FALLARON " + mal + " de " + (ok + mal) + " casos" : ok + " de " + ok + " casos correctos");
 process.exit(mal ? 1 : 0);
