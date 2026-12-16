@@ -13,6 +13,7 @@ import { temaGuardado, temaActual, aplicarTema, alternarTema, conTema, mensajeTe
 import { enlacesValidos } from "./enlaces.js";
 import { cargarTablero, releerPorCatalogo } from "./carga_tablero.js";
 import { resumenTiempos } from "./tiempos.js";
+import { activarDescarga } from "./descarga_ver.js";
 
 const $ = id => document.getElementById(id);
 const estado = (...hijos) => { $("estado").hidden = false; $("estado").replaceChildren(...hijos); };
@@ -33,7 +34,7 @@ $("salir").addEventListener("click", () => { marcarSalida(); cerrarSesion(); loc
 
 // El tablero corre en marco.html (aislado, con su propia política: lo que el tablero trae en línea no se permite en esta página).
 // Le llega como mensaje de texto, igual que el tema: al abrirlo en su etiqueta <html> (conTema) y como aviso al cambiarlo sin recargar.
-// El sitio no escucha nada del marco.
+// Del marco sólo se escucha la descarga de un archivo (descarga_ver.js: validada, con límite y sólo desde este marco); nada más.
 const marco = $("marco");
 let marcoListo = false, pendiente = null;
 const aMarco = msg => { try { marco.contentWindow.postMessage(msg, "*"); } catch (_) { /* el marco aún no está listo */ } };
@@ -42,6 +43,7 @@ const enviar = () => { if (pendiente !== null) { aMarco({ sit: "tablero", html: 
 $("tema").addEventListener("click", () => { alternarTema(); avisarTema(); });
 marco.addEventListener("load", () => { marcoListo = true; enviar(); });
 marco.src = "marco.html"; // después de escuchar su carga, para no perderla
+activarDescarga(marco, aMarco);
 
 // "2026-10-28" -> "28/10/2026"
 const fechaCorta = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);

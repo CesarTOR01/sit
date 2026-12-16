@@ -188,7 +188,7 @@ igual(/"Actualizando el tablero… intento " \+ intento \+ " de " \+ de/.test(js
 igual(js.includes('aviso("El archivo no cuadra con su sello (sha256). Puede estar a medio sincronizar: vuelve a intentarlo en unos minutos.")'), true, "ver.js conserva el aviso de sello");
 igual(/r\.estado === "no_existe"\) \{ aviso\("Ese tablero no existe o no se muestra en esta página\."\)/.test(js), true, "ver.js: no_existe dice que el tablero no existe");
 igual(/await sha256\(buf\)/.test(js), false, "ver.js ya no compara el sello de la carga inicial por su cuenta");
-igual(/addEventListener\("message"/.test(js), false, "ver.js no escucha mensajes del marco");
+igual(/addEventListener\("message"/.test(js), false, "ver.js no pone escucha propia de mensajes (la de descarga está en descarga_ver.js)");
 const usos = [...js.matchAll(/\bmostrar\(/g)].map(m => m.index).filter(i => !js.slice(Math.max(0, i - 9), i).includes("function"));
 const iOk = js.indexOf('if (r.estado !== "ok") {'), iRel = js.indexOf("await releerPorCatalogo(");
 igual(usos.length, 2, "ver.js llama a mostrar en dos lugares (carga inicial y relectura)");

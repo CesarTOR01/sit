@@ -101,7 +101,7 @@ igual(/h\("a", \{ class: "pastilla", href: e\.url,/.test(ayuda) && /\}, e\.titul
 igual(/caja\.replaceChildren\(/.test(ayuda) && /caja\.hidden = lista\.length === 0/.test(ayuda), true, "el helper vacía el contenedor y lo oculta si no hay enlaces");
 igual(/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(js), false, "ver.js no usa HTML crudo");
 igual(/pintarEnlaces\(t\);/.test(js) && /pintarEnlaces\(t2\);/.test(js), true, "ver.js pinta al elegir t y al releer t2");
-igual(/addEventListener\("message"/.test(js), false, "ver.js no escucha mensajes del marco");
+igual(/addEventListener\("message"/.test(js), false, "ver.js no pone escucha propia de mensajes (la de descarga está en descarga_ver.js)");
 igual(/allow-popups/.test(js) || /allow-popups/.test(html), false, "sin allow-popups en ver.js ni en ver.html");
 igual(/<span class="enlaces-banda" id="enlaces" hidden><\/span>/.test(html), true, "ver.html trae el contenedor #enlaces");
 const banda = html.slice(html.indexOf('<div class="banda-in">'), html.indexOf("</header>"));

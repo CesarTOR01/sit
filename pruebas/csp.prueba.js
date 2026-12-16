@@ -42,7 +42,7 @@ const marcoInterno = (/<iframe id="t"[^>]*>/.exec(marco) || [""])[0];
 igual(/sandbox="allow-scripts"/.test(marcoInterno) && !/allow-same-origin|allow-top-navigation|allow-popups|allow-forms/.test(marcoInterno), true, "marco.html: el tablero va en otro marco aislado, sin permisos de más");
 
 /* ---- ver.js: manda texto y no escucha nada del marco ---- */
-igual(/addEventListener\("message"/.test(js), false, "ver.js: no escucha mensajes del marco");
+igual(/addEventListener\("message"/.test(js), false, "ver.js: no pone escucha propia de mensajes (la de descarga está en descarga_ver.js)");
 igual(/aMarco\(\{ sit: "tablero", html: pendiente \}\)/.test(js), true, "ver.js: al marco le manda {sit, html}");
 igual(/\.srcdoc\b/.test(js), false, "ver.js: ya no usa srcdoc (heredaría la política de esta página)");
 const i = js.indexOf("await cargarTablero("), k = js.indexOf('if (r.estado !== "ok")'), j = js.indexOf("mostrar(html);"); // lo que se muestra pasó por el sello y, si venía comprimido, por descomprimir

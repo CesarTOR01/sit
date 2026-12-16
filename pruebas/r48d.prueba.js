@@ -117,13 +117,13 @@ caso("tema oscuro: los tokens siguen en los dos bloques y el modo del sistema ex
 caso("foco visible: siguen los selectores anteriores (global, gráfica, menú de gerencias, Ver como)", css.includes("\n:focus-visible {") && css.includes("svg.graf .zona:focus-visible") && css.includes("nav.lateral details.gm > summary:focus-visible") && css.includes(".vercomo input:focus-visible"));
 caso("el bloque de reducción de movimiento sigue", /prefers-reduced-motion: reduce/.test(css));
 
-// ===== sin cambios en lo que no se toca =====
+// ===== sin cambios en lo que no se toca (marco.html cambió con el relevo de descargas, d7l) =====
 const HUELLAS = {
   "auth.js": "f2eb8ed36aacd2e4344d41ee8e118768c80192d89bc11e70238412a01676c196",
   "graph.js": "ee8cb4805e972ed431f43d4d74564638bda439ca003912a1aea114f8b38fd4b6",
   "acceso.js": "1fff4c10f8d5da5b4e1af7fab8d4f785d124b4758a70cb60dccc92e895793be4",
   "config.js": "a0d13cf0612a685d47a2e110cee516f267f4e3786f6292291afa9a3e4ff55e47",
-  "marco.html": "25aaa0759991f4e4981092d97c678ae7833880e0259fdb31bb115db1fbd2d152",
+  "marco.html": "bcd3dba4bcdd3438759abffc76459eea641271a3bdcaa6d97fce33bc1ecb7bc6",
 };
 for (const [n, h] of Object.entries(HUELLAS)) caso("sin cambios: " + n + " igual que en la base de la fase 2", sha("../sitio/" + n) === h);
 

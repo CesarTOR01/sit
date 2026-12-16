@@ -50,7 +50,7 @@ const ver = leer("../sitio/ver.js"), verHtml = leer("../sitio/ver.html"), app = 
 igual(/pendiente = conTema\(html, temaActual\(\)\)/.test(ver), true, "ver.js: el tablero se manda con el tema puesto en su etiqueta html");
 igual(/const avisarTema = \(\) => aMarco\(mensajeTema\(temaActual\(\)\)\)/.test(ver) && /contentWindow\.postMessage\(msg, "\*"\)/.test(ver), true, "ver.js: avisa al marco sólo con mensajeTema");
 igual(/\$\("tema"\)\.addEventListener\("click", \(\) => \{ alternarTema\(\); avisarTema\(\); \}\)/.test(ver) && /marco\.addEventListener\("load", \(\) => \{ marcoListo = true; enviar\(\); \}\)/.test(ver), true, "ver.js: avisa el tema al cargar el marco y al cambiarlo");
-igual(/addEventListener\("message"/.test(ver), false, "ver.js: no escucha nada del marco");
+igual(/addEventListener\("message"/.test(ver), false, "ver.js: no pone escucha propia de mensajes (la de descarga está en descarga_ver.js)");
 igual(/\beval\(|new Function|innerHTML|insertAdjacentHTML|document\.write/.test(ver + fuenteTema), false, "ver.js y tema.js: ni eval ni HTML crudo");
 const i = ver.indexOf("await cargarTablero("), k = ver.indexOf('if (r.estado !== "ok")'), j = ver.indexOf("mostrar(html);"); // lo que se muestra pasó por el sello y, si venía comprimido, por descomprimir
 igual(i > 0 && k > i && j > k, true, "ver.js: el sello se comprueba antes de poner el tema");
