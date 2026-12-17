@@ -160,7 +160,7 @@ export function ilustracion(id) {
 // sin negativo, el positivo va en un recuadro claro. Sólo se fija el ancho máximo; nunca se estira.
 export const emblemaImg = (e, g, clase = "hero-emblema") => h("div", { class: clase },
   h("img", { class: "emblema marca-claro", src: e.claro, alt: "Emblema de " + g.nombre }),
-  h("img", { class: "emblema marca-oscuro" + (e.oscuro ? "" : " en-chip"), src: e.oscuro || e.claro, alt: "" }));
+  h("img", { class: "emblema marca-oscuro" + (e.oscuro ? "" : " en-chip"), src: e.oscuro || e.claro, alt: "", "aria-hidden": "true" }));
 
 // El encabezado del frente de la persona: su gerencia, su lema y el emblema (o, sin él, la ilustración).
 export function heroGerencia(g, nombre, emblema = null) {

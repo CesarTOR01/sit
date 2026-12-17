@@ -57,6 +57,8 @@ const con = heroGerencia(SERV, "Persona A", EMB);
 igual(buscar(con, x => x.tag === "img").map(x => x.getAttribute("src")), [EMB.claro, EMB.claro], "con emblema-servicios.svg: el positivo (sin negativo, también en oscuro)");
 igual(buscar(con, x => x.getAttribute("class") === "g-arte").length, 0, "con emblema-servicios.svg: no se dibuja la ilustración");
 igual(buscar(con, x => x.tag === "img")[0].getAttribute("alt"), "Emblema de Servicios Corporativos", "con emblema: texto alternativo con el nombre");
+igual(buscar(con, x => x.tag === "img")[1].getAttribute("aria-hidden"), "true", "con emblema: la segunda imagen (variante oscura, alt vacío) queda oculta a los lectores de pantalla");
+igual(buscar(con, x => x.tag === "img")[0].getAttribute("aria-hidden"), null, "con emblema: la primera imagen conserva su texto alternativo y no se oculta");
 
 /* ---- acento: un solo color para servicios, claro y oscuro ---- */
 const bloques = [css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {"))),
