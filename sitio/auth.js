@@ -60,9 +60,10 @@ async function pedirToken(cuerpo, tipo, host) {
   try {
     r = await fetch(CONFIG.autoridad + "token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: CONFIG.cliente, ...cuerpo }) });
     j = await r.json();
+    if (!j || typeof j !== "object" || Array.isArray(j)) throw new TypeError("respuesta inesperada");
   } catch (e) { throw new ErrorAuth("red", "No se pudo contactar el servicio de inicio de sesión."); }
   if (!j.access_token) {
-    const d = (j.error_description || j.error || "HTTP " + r.status);
+    const d = String(j.error_description || j.error || "HTTP " + r.status);
     throw new ErrorAuth(esConsentimiento(d) ? "consentimiento" : "token", d.split("\r\n")[0]);
   }
   const previa = sesion() || {};
@@ -87,7 +88,9 @@ export async function procesarRetorno() {
   guardar(PKCE, null);
   if (q.has("error")) {
     const d = q.get("error_description") || q.get("error");
-    return { error: new ErrorAuth(esConsentimiento(d) || esConsentimiento(q.get("error")) ? "consentimiento" : "cancelado", d.split("\r\n")[0]), basicoIntentado: !!(pk && (pk.basico || !pk.host)) };
+    // El texto viene de la dirección y cualquiera puede armarla: sólo el aviso de consentimiento lo muestra (recortado); lo demás va con un texto fijo.
+    const consentimiento = esConsentimiento(d) || esConsentimiento(q.get("error"));
+    return { error: new ErrorAuth(consentimiento ? "consentimiento" : "cancelado", consentimiento ? d.split("\r\n")[0].slice(0, 200) : "No se completó el inicio de sesión."), basicoIntentado: !!(pk && (pk.basico || !pk.host)) };
   }
   if (!pk || q.get("state") !== pk.estado) return { error: new ErrorAuth("estado", "La respuesta del inicio de sesión no coincide con la solicitud. Inténtalo de nuevo.") };
   guardar(CLAVE, null); // una sesión nueva reemplaza a la anterior
