@@ -39,6 +39,8 @@ CABECERAS = {
     "Cross-Origin-Resource-Policy": "same-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
 }
+# Lo que sale de /datos/ se entrega en un sandbox sin permisos: abrir un .html de datos directo en el navegador no ejecuta sus scripts en el origen del servidor.
+CABECERAS_DATOS = {"Content-Security-Policy": "sandbox"}
 
 
 def ruta_segura(url_path):
@@ -88,9 +90,9 @@ def crear_manejador(sitio, datos, puerto):
         def log_message(self, *args):
             pass  # no se registran rutas ni nombres de archivos
 
-        def _responder(self, codigo, tipo=None, cuerpo=b"", enviar_cuerpo=True):
+        def _responder(self, codigo, tipo=None, cuerpo=b"", enviar_cuerpo=True, extra=None):
             self.send_response(codigo)
-            for k, v in CABECERAS.items():
+            for k, v in {**CABECERAS, **(extra or {})}.items():
                 self.send_header(k, v)
             if tipo:
                 self.send_header("Content-Type", tipo)
@@ -131,7 +133,7 @@ def crear_manejador(sitio, datos, puerto):
                     cuerpo = f.read()
             except OSError:
                 return self._error(HTTPStatus.NOT_FOUND, enviar_cuerpo)
-            self._responder(HTTPStatus.OK, tipo, cuerpo, enviar_cuerpo)
+            self._responder(HTTPStatus.OK, tipo, cuerpo, enviar_cuerpo, CABECERAS_DATOS if partes[0] == "datos" else None)
 
         def do_GET(self):
             self._servir(True)

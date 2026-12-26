@@ -326,6 +326,8 @@ igual(/\.py|\.db|\.csv|\.xlsx|\.parquet|\.env/.test(bloque("EXT_SITIO") + bloque
 igual(bloque("EXT_SITIO") !== "" && bloque("EXT_DATOS") !== "", true, "servir_local.py: tiene sus listas de extensiones");
 igual(/--datos/.test(py) && /--sitio/.test(py) && /--puerto/.test(py) && /Termina con Ctrl\+C/.test(py), true, "servir_local.py: argumentos documentados en su encabezado");
 igual(/\.git/.test(py) && /hay_repositorio_arriba\(datos\)/.test(py) && /dentro_de\(sitio, datos\)/.test(py), true, "servir_local.py: no sirve datos dentro de un repositorio ni dentro del sitio");
+igual(/CABECERAS_DATOS = \{"Content-Security-Policy": "sandbox"\}/.test(py), true, "servir_local.py: lo que sale de /datos/ lleva la cabecera Content-Security-Policy: sandbox");
+igual(/CABECERAS_DATOS if partes\[0\] == "datos" else None/.test(py), true, "servir_local.py: sólo lo de /datos/ lleva el sandbox; el sitio no");
 igual(/startswith\("\."\)/.test(py) && /"\.\."/.test(py) && /"\\\\" in crudo/.test(py), true, "servir_local.py: rechaza rutas ocultas, con .. y con contrabarra");
 igual(/def log_message\(self, \*args\):\s*\n\s*pass/.test(py), true, "servir_local.py: no registra rutas ni nombres de archivos");
 igual(new RegExp("[A-Za-z]:[" + String.fromCharCode(92) + "]|One" + "Drive|@[a-z]+[.]com", "i").test(py + modulo + pagina + html + css), false, "ningún archivo nuevo trae rutas ni correos");
