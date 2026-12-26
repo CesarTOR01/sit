@@ -485,7 +485,7 @@ function respuesta({ largo, trozos, tam, sinCabeceras }) {
   igual(/identidad\(/.test(ver) || /\bperfil\(/.test(ver), false, "ver.js no llama a `identidad(` ni a `perfil(`: los recibe cargarTablero");
   igual(/import \{ cargarTablero, releerPorCatalogo \} from "\.\/carga_tablero\.js"/.test(ver), true, "ver.js importa cargarTablero y releerPorCatalogo");
   igual(/document|window|fetch|localStorage|sessionStorage|innerHTML/.test(carga), false, "carga_tablero.js sin document, window, fetch, localStorage, sessionStorage ni innerHTML");
-  igual((carga.match(/^import .* from "(.*)";$/gm) || []).map(l => /from "(.*)"/.exec(l)[1]), ["./cargainicial.js", "./compresion.js", "./relectura.js", "./catalogos.js"], "carga_tablero.js sólo importa módulos puros");
+  igual((carga.match(/^import .* from "(.*)";$/gm) || []).map(l => /from "(.*)"/.exec(l)[1]), ["./cargainicial.js", "./compresion.js", "./relectura.js", "./catalogos.js", "./revalidar.js"], "carga_tablero.js sólo importa módulos puros");
   igual(/\beval\(|new Function|insertAdjacentHTML|document\.write|blob:/.test(carga + tope), false, "carga_tablero.js y lecturatope.js sin eval, HTML crudo ni blob:");
   igual(/document|window|fetch|localStorage|sessionStorage|innerHTML|setTimeout/.test(tope), false, "lecturatope.js sin DOM, red, almacenamiento ni reloj");
   const acceso = graph.slice(graph.indexOf("export async function leerAcceso"), graph.indexOf("export async function identidad"));

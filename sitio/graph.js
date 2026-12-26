@@ -7,6 +7,7 @@ import { nombreEmblema, aImagen, MAX_SVG } from "./emblemas.js";
 import { gerenciaDe, gerenciaDeEtiquetas, GENERAL } from "./gerencias.js";
 import { leerConTope } from "./lecturatope.js";
 import { leerEmblemasEn } from "./emblemas_carga.js";
+import { leerRevalidando, crearCopias, crearContador } from "./revalidar.js";
 
 export class ErrorGraph extends Error {
   constructor(codigo, mensaje, estado) { super(mensaje); this.codigo = codigo; this.estado = estado || null; }
@@ -14,20 +15,27 @@ export class ErrorGraph extends Error {
 
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
+// Copias en memoria de esta pestaña de los archivos con `cache: "revalidar"` (mueren con la pestaña) y su contador de bytes.
+const COPIAS = crearCopias(), CONTADOR = crearContador();
+export const contadorRevalidar = () => ({ ...CONTADOR });
+export const olvidarCopias = () => COPIAS.vaciar();
+
 // Lista de archivos de una carpeta: elementos por página, tope de elementos y tope de páginas.
 const LISTA_PAGINA = 1000, LISTA_MAX_ARCHIVOS = 5000, LISTA_MAX_PAGINAS = 10;
 
-// Una petición con el token del recurso `tipo` ("graph" o "sp"). cache:"no-store": ni se lee ni se escribe la caché HTTP.
+// Una petición con el token del recurso `tipo` ("graph" o "sp"). cache:"no-store": ni se lee ni se escribe la caché HTTP. La única excepción
+// es `init.cache === "no-cache"` (sólo la pide la lectura de los renglones con `cache: "revalidar"`): el navegador revalida con el servidor,
+// con este mismo token, antes de usar su copia; cualquier otro valor de `init.cache` se ignora.
 async function pedir(url, tipo, nombre, init = {}, intento = 0, renovado = false) {
   const t = await token(tipo, renovado);
   let r;
-  try { r = await fetch(url, { ...init, cache: "no-store", headers: { Authorization: "Bearer " + t, ...(init.headers || {}) } }); }
+  try { r = await fetch(url, { ...init, cache: init.cache === "no-cache" ? "no-cache" : "no-store", headers: { Authorization: "Bearer " + t, ...(init.headers || {}) } }); }
   catch (e) { if (e && e.name === "AbortError") throw e; throw new ErrorGraph("red", "No hay conexión con el servicio de archivos."); }
   if (r.status === 401 && !renovado) return pedir(url, tipo, nombre, init, intento, true);
   if ((r.status === 429 || r.status === 503) && intento < 2) {
     await esperar(Math.min(10, Number(r.headers.get("Retry-After")) || 2) * 1000); return pedir(url, tipo, nombre, init, intento + 1, renovado);
   }
-  if (r.ok) return r;
+  if (r.ok || (r.status === 304 && init.headers && init.headers["If-None-Match"])) return r; // un 304 sólo vale si se mandó If-None-Match
   const estado = r.status;
   throw new ErrorGraph(estado === 401 ? "sin-sesion" : estado === 403 ? "sin-permiso" : estado === 404 ? "no-existe" : "graph", nombre + " respondió " + estado + ".", estado);
 }
@@ -192,6 +200,18 @@ export class FuenteSP {
   }
   // Como `leer`, pero con un tope de bytes y sin pedir antes los metadatos: no baja más de `max` (ErrorTope si se pasa).
   async leerTope(rel, max) { return leerConTope(await this.pedir(this.archivo(rel) + "/$value"), max); }
+  // Lectura condicional (sólo para los renglones con `cache: "revalidar"`): con la copia en memoria de esta pestaña manda If-None-Match y,
+  // si el servidor contesta 304, devuelve la copia después de comprobar su sha256 contra `esperado`; ver revalidar.js. Devuelve un ArrayBuffer.
+  // Un error de la petición (401, 403, 404…) se lanza y no devuelve la copia. `copias` y `contador` pueden cambiarse para probar.
+  async leerRevalidando(rel, { esperado, sha256, copias = COPIAS, contador = CONTADOR } = {}) {
+    const url = this.archivo(rel) + "/$value";
+    const clave = String(this.host).toLowerCase() + "|" + this.carpeta + "|" + String(rel);
+    // con copia en memoria: condicional explícita (sin la caché HTTP, para ver el 304); sin copia: el navegador revalida su copia en disco
+    // (cache: "no-cache"), salvo que la última descarga no haya cuadrado con el sello (`directa`: como siempre, sin la caché HTTP)
+    const pedirCon = (etag, directa) => this.pedir(url, etag ? { headers: { "If-None-Match": etag } } : directa ? {} : { cache: "no-cache" });
+    const { buf } = await leerRevalidando({ pedir: pedirCon, clave, copias, esperado, sha256, contador });
+    return buf;
+  }
 }
 
 export async function abrirCatalogo() {

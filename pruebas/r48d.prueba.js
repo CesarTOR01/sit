@@ -120,7 +120,7 @@ caso("el bloque de reducción de movimiento sigue", /prefers-reduced-motion: red
 // ===== sin cambios en lo que no se toca =====
 const HUELLAS = {
   "auth.js": "f2eb8ed36aacd2e4344d41ee8e118768c80192d89bc11e70238412a01676c196",
-  "graph.js": "5f7696500bacbc93b4e82f7d01215c65a37da3f86f697b7b788a42532e0a85e2",
+  "graph.js": "ee8cb4805e972ed431f43d4d74564638bda439ca003912a1aea114f8b38fd4b6",
   "acceso.js": "1fff4c10f8d5da5b4e1af7fab8d4f785d124b4758a70cb60dccc92e895793be4",
   "config.js": "a0d13cf0612a685d47a2e110cee516f267f4e3786f6292291afa9a3e4ff55e47",
   "marco.html": "25aaa0759991f4e4981092d97c678ae7833880e0259fdb31bb115db1fbd2d152",

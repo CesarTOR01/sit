@@ -9,9 +9,13 @@ import { cargarConSello } from "./cargainicial.js";
 import { planDeCompresion, descomprimir, MENSAJES } from "./compresion.js";
 import { cambioPorCatalogo } from "./relectura.js";
 import { carpetaDeEmbebido, nombreDeCarpeta } from "./catalogos.js";
+import { esRevalidable } from "./revalidar.js";
 
 const aTexto = buf => new TextDecoder("utf-8").decode(buf);
 const sinHacer = () => {};
+
+// Los renglones que marcan la caché (ver revalidar.js) se leen con la lectura condicional del origen (si la tiene); los demás, como siempre.
+const condicional = (origen, t) => esRevalidable(t) && typeof origen.leerRevalidando === "function";
 
 // Lee y valida el catálogo de tableros de una fuente.
 async function leerCatalogoDe(origen, rutaCatalogo) {
@@ -84,7 +88,7 @@ export async function cargarTablero(a) {
   const r = await cargarConSello({
     leerCatalogo: async () => { if (primera) { primera = false; return cat; } return leerCat(); },
     buscarTablero,
-    leerArchivo: ruta => leerArchivo(origen, ruta),
+    leerArchivo: (ruta, renglon) => condicional(origen, renglon) ? origen.leerRevalidando(ruta, { esperado: renglon.sha256, sha256 }) : leerArchivo(origen, ruta),
     sha256,
     esperar,
     avisar: ui.reintento,
@@ -118,7 +122,7 @@ export async function releerPorCatalogo({ origen, rutaCatalogo, visto, sha256 })
   const t2 = c2.tableros.find(x => x && x.id === visto.id && typeof x.archivo === "string");
   if (!t2) throw new Error("el tablero ya no está en el catálogo");
   if (!cambioPorCatalogo(visto, t2)) return { cambio: false };
-  const b2 = await origen.leer(t2.archivo);
+  const b2 = condicional(origen, t2) ? await origen.leerRevalidando(t2.archivo, { esperado: t2.sha256, sha256 }) : await origen.leer(t2.archivo);
   if (t2.sha256 && await sha256(b2) !== String(t2.sha256).toLowerCase()) throw new Error("a medio sincronizar");
   if (!planDeCompresion(t2).ok) throw new Error("compresión no admitida");
   const html2 = aTexto(await descomprimir(b2, t2, { sha256 }));

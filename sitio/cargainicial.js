@@ -9,7 +9,7 @@ export const CADA_MS = 30000;    // espera entre intentos (10 × 30 s = 5 minuto
 const sello = v => String(v).toLowerCase();
 
 // leerCatalogo(): catálogo ya leído y validado · buscarTablero(catalogo): renglón del tablero o null ·
-// leerArchivo(ruta): ArrayBuffer · sha256(buf): hex · esperar(ms): promesa · avisar({ intento, de }): opcional.
+// leerArchivo(ruta, renglón): ArrayBuffer · sha256(buf): hex · esperar(ms): promesa · avisar({ intento, de }): opcional.
 // Resultado: { estado: "ok", t, buf } | { estado: "sin_sello", t } | { estado: "no_existe" }.
 // Los errores de lectura se propagan sin reintentar.
 export async function cargarConSello({ leerCatalogo, leerArchivo, buscarTablero, sha256, esperar, avisar, intentos = INTENTOS, cadaMs = CADA_MS }) {
@@ -18,7 +18,7 @@ export async function cargarConSello({ leerCatalogo, leerArchivo, buscarTablero,
     const catalogo = await leerCatalogo();
     const t = buscarTablero(catalogo);
     if (!t) return { estado: "no_existe" };
-    const buf = await leerArchivo(t.archivo);
+    const buf = await leerArchivo(t.archivo, t);
     if (!t.sha256) return { estado: "ok", t, buf }; // el renglón no trae sello: no se compara
     if (sello(await sha256(buf)) === sello(t.sha256)) return { estado: "ok", t, buf };
     if (k >= de) return { estado: "sin_sello", t };
