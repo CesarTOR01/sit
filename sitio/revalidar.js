@@ -2,7 +2,9 @@
 // se usa la copia o se baja el archivo de nuevo. Sólo se usa para los renglones del catálogo que dicen `cache: "revalidar"`.
 // Reglas (condiciones 1 a 5 del dictamen):
 //   1) sin ese campo (o con otro valor) no hay copia ni petición condicional: lo decide `esRevalidable`;
-//   2) la copia vive sólo en memoria de la pestaña (`crearCopias`), no en el disco ni en el almacenamiento del navegador;
+//   2) la copia de este módulo vive en memoria de la pestaña (`crearCopias`) y no usa el almacenamiento del navegador; pero un renglón marcado
+//      permite que el navegador guarde el archivo en su caché HTTP de disco (se pide con cache: "no-cache"), así que la marca no va en tableros
+//      con clientes, personas o costos, ni en facturación, ventas o inventario de producto terminado;
 //   3) la copia sólo se devuelve después de que la petición condicional (con el token de la persona) contestó 304; un error de la
 //      petición (401, 403, 404 u otro) se lanza tal cual y nunca devuelve la copia;
 //   4) antes de devolver una copia se vuelve a calcular su sha256 y se compara con el del renglón actual; si no cuadra, se descarta
