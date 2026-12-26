@@ -24,22 +24,25 @@ async function leerCatalogoDe(origen, rutaCatalogo) {
   return c;
 }
 
-// Carga inicial. Resultado:
-//   { estado: "ok", t, html, origen, idn }
-//   { estado: "no_existe" }   el tablero no está, no le toca a la persona o su carpeta no vale
-//   { estado: "catalogo" }    el catálogo ya no está disponible (según catalogoNoDisponible)
-//   { estado: "sello", t }    el archivo no cuadra con su sello después de todos los reintentos
-//   { estado: "aviso", mensaje }   compresión no admitida o archivo comprimido dañado
-// Los demás errores de lectura se propagan.
-// Parámetros: id, o (carpeta hermana o null), fuente, rutaCatalogo, perfil(), identidad(fuente, p), fuenteHermana(fuente, carpeta),
-// visiblesParaGerencia(tableros, gerencia, etiquetas), esAdministrador(etiquetas), catalogoNoDisponible(e), sha256(buf), esperar(ms),
-// leerArchivo (opcional, recibe origen y ruta, para mostrar el avance), marca (opcional, recibe el nombre de la etapa) y ui (opcional,
-// con las funciones perfil, encontrado, reintento, cambioRenglon y preparando).
-export async function cargarTablero(a) {
-  const { id, o, fuente, rutaCatalogo, perfil, identidad, fuenteHermana, visiblesParaGerencia, esAdministrador, catalogoNoDisponible, sha256, esperar } = a;
+// Las tres formas de archivo que entiende el adaptador de la vista de consulta (un renglón `consulta` sin una de ellas no se abre).
+export const FORMAS_CONSULTA = ["completa", "agregada", "vendedor"];
+
+// Ubica el tablero sin descargar su archivo: perfil, acceso, carpeta hermana permitida, catálogo y visibilidad por gerencia.
+// Mismos parámetros que cargarTablero, más `tipo` ("embebido" por omisión o "consulta"). Resultado:
+//   { estado: "ok", t, origen, idn }  |  { estado: "no_existe" }  |  { estado: "catalogo" }
+// Los demás errores de lectura se propagan. No pide el archivo del tablero.
+export async function ubicarTablero(a) {
+  const u = await ubicar(a);
+  return u.estado === "ok" ? { estado: "ok", t: u.t, origen: u.origen, idn: u.idn } : { estado: u.estado };
+}
+
+// La primera mitad de la carga, con lo que cargarTablero necesita después (catálogo leído, búsqueda y relectura del catálogo).
+async function ubicar(a) {
+  const { id, o, fuente, rutaCatalogo, perfil, identidad, fuenteHermana, visiblesParaGerencia, esAdministrador, catalogoNoDisponible } = a;
   const marca = a.marca || sinHacer;
   const ui = a.ui || {};
-  const leerArchivo = a.leerArchivo || ((origen, ruta) => origen.leer(ruta));
+  if (a.tipo !== undefined && a.tipo !== null && a.tipo !== "embebido" && a.tipo !== "consulta") return { estado: "no_existe" };
+  const tipo = a.tipo === "consulta" ? "consulta" : "embebido";
 
   // sólo los tableros que le tocan a la persona (su entrada del catálogo de acceso o, sin ella, su Departamento)
   const p = await perfil().catch(() => ({}));
@@ -75,10 +78,34 @@ export async function cargarTablero(a) {
   const cat = lectura.cat;
   const buscarTablero = c => {
     const x = visiblesParaGerencia(c.tableros.filter(y => y && typeof y.id === "string"), idn.gerencia, idn.etiquetas).find(y => y.id === id);
-    return x && x.tipo === "embebido" && typeof x.archivo === "string" ? x : null;
+    return x && x.tipo === tipo && typeof x.archivo === "string" && (tipo !== "consulta" || FORMAS_CONSULTA.includes(x.forma)) ? x : null;
   };
-  let t = buscarTablero(cat);
+  const t = buscarTablero(cat);
   if (!t) return { estado: "no_existe" };
+  return { estado: "ok", t, origen, idn, cat, buscarTablero, leerCat };
+}
+
+// Carga inicial. Resultado:
+//   { estado: "ok", t, html, origen, idn }
+//   { estado: "no_existe" }   el tablero no está, no le toca a la persona o su carpeta no vale
+//   { estado: "catalogo" }    el catálogo ya no está disponible (según catalogoNoDisponible)
+//   { estado: "sello", t }    el archivo no cuadra con su sello después de todos los reintentos
+//   { estado: "aviso", mensaje }   compresión no admitida o archivo comprimido dañado
+// Los demás errores de lectura se propagan.
+// Parámetros: id, o (carpeta hermana o null), fuente, rutaCatalogo, perfil(), identidad(fuente, p), fuenteHermana(fuente, carpeta),
+// visiblesParaGerencia(tableros, gerencia, etiquetas), esAdministrador(etiquetas), catalogoNoDisponible(e), sha256(buf), esperar(ms),
+// leerArchivo (opcional, recibe origen y ruta, para mostrar el avance), marca (opcional, recibe el nombre de la etapa) y ui (opcional,
+// con las funciones perfil, encontrado, reintento, cambioRenglon y preparando).
+export async function cargarTablero(a) {
+  const { sha256, esperar } = a;
+  const marca = a.marca || sinHacer;
+  const ui = a.ui || {};
+  const leerArchivo = a.leerArchivo || ((origen, ruta) => origen.leer(ruta));
+
+  const u = await ubicar(a);
+  if (u.estado !== "ok") return { estado: u.estado };
+  const { origen, idn, cat, buscarTablero, leerCat } = u;
+  let t = u.t;
   const plan0 = planDeCompresion(t); // antes de bajar nada: un renglón con compresión que el sitio no acepta no se descarga
   if (!plan0.ok) return { estado: "aviso", mensaje: MENSAJES[plan0.motivo] || MENSAJES.compresion };
   (ui.encontrado || sinHacer)(t);

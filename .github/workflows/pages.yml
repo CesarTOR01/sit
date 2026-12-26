@@ -3,7 +3,7 @@ name: sit-pages
 on:
   push:
     branches: [main]
-    paths: ["sitio/**", ".github/workflows/pages.yml"]
+    paths: ["sitio/**", ".github/workflows/pages.yml", "herramientas/bajar_motor.py"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,9 @@ jobs:
     steps:
       # acciones fijadas por SHA de commit; el comentario dice la etiqueta que tenían al fijarlas
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # los dos archivos grandes del motor de consulta no estan en el repositorio: se bajan de una direccion con version
+      # fija y deben cuadrar con sitio/motor/SHA256.txt; si no cuadran, el trabajo falla y no se publica
+      - run: python3 herramientas/bajar_motor.py sitio/motor
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

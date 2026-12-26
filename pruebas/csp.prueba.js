@@ -1,5 +1,5 @@
 // Pruebas de la política de contenido (CSP) de ver.html y del relevo marco.html, sin navegador: node pruebas/csp.prueba.js
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 let ok = 0, mal = 0;
 const igual = (a, b, nombre) => {
@@ -48,6 +48,15 @@ igual(/\.srcdoc\b/.test(js), false, "ver.js: ya no usa srcdoc (heredaría la pol
 const i = js.indexOf("await cargarTablero("), k = js.indexOf('if (r.estado !== "ok")'), j = js.indexOf("mostrar(html);"); // lo que se muestra pasó por el sello y, si venía comprimido, por descomprimir
 igual(i > 0 && k > i && j > k, true, "ver.js: el sello se comprueba (cargarTablero, que usa cargarConSello) antes de mandar el tablero");
 igual(/innerHTML|insertAdjacentHTML|document\.write|\beval\(/.test(js), false, "ver.js: sin HTML crudo ni eval");
+
+/* ---- consulta.html: la única página con 'wasm-unsafe-eval' y worker-src ---- */
+{
+  const paginas = readdirSync(new URL("../sitio/", import.meta.url)).filter(n => n.endsWith(".html"));
+  const pConsulta = csp(leer("../sitio/consulta.html"));
+  igual([directiva(pConsulta, "script-src"), directiva(pConsulta, "worker-src")], [["'self'", "'wasm-unsafe-eval'"], ["'self'"]], "consulta.html: script-src con 'wasm-unsafe-eval' y worker-src 'self'");
+  igual(paginas.includes("consulta.html") && paginas.length >= 4, true, "consulta.html está entre las páginas del sitio");
+  igual(paginas.filter(n => n !== "consulta.html" && /wasm-unsafe-eval|worker-src/.test(csp(leer("../sitio/" + n)))), [], "ninguna otra página del sitio tiene 'wasm-unsafe-eval' ni worker-src");
+}
 
 console.log(mal ? "FALLARON " + mal + " de " + (ok + mal) : "csp: " + ok + " de " + ok + " pruebas bien");
 process.exit(mal ? 1 : 0);

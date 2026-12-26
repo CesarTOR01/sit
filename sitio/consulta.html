@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com; frame-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SIT · Sistema de Información Tornel</title>
+<link rel="icon" type="image/svg+xml" href="marca/tornel-isotipo.svg">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="vista/vista.css">
+</head>
+<body class="pagina-ver">
+<header class="banda">
+  <div class="banda-in">
+    <a class="pastilla" href="index.html" id="volver">← Inicio</a>
+    <img class="marca-iso marca-claro" src="marca/tornel-isotipo.svg" alt="Laboratorios Tornel" width="44" height="42">
+    <img class="marca-iso marca-oscuro" src="marca/tornel-isotipo-oscuro.svg" alt="Laboratorios Tornel" width="44" height="42">
+    <div><h1 id="titulo">SIT</h1><div class="sub" id="sub">Sistema de Información Tornel</div></div>
+    <div class="espacio"></div>
+    <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+    <button class="pastilla" id="salir" hidden>Cerrar sesión</button>
+  </div>
+</header>
+<main class="ver-estado" id="estado" tabindex="-1" aria-live="polite"></main>
+<section id="raiz" hidden></section>
+<script type="module" src="consulta_pagina.js"></script>
+</body>
+</html>

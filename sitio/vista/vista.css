@@ -1,0 +1,91 @@
+/* Vista interactiva de facturación (R-32). Sólo variables de estilo.css del SIT: el tema claro, oscuro y el del sistema
+   los resuelve estilo.css. Sobria y densa: sin degradados, sombras, brillos, desenfoques ni animaciones. La selección se
+   marca con trama, borde y el símbolo ✓, no sólo con color. */
+.r32-vista { display: flex; flex-direction: column; gap: 16px; min-width: 0; color: var(--tinta) }
+.r32-vista *, .r32-vista *::before, .r32-vista *::after { box-sizing: border-box }
+.r32-vista [hidden] { display: none !important }
+.r32-vista :focus-visible { outline: 2px solid var(--s1); outline-offset: 2px }
+.r32-vista h3 { margin: 0; font-size: 15px; font-weight: 600 }
+.r32-vista .v-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* cabecera y avisos */
+.r32-vista .v-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px }
+.r32-vista .v-contexto { margin: 0; color: var(--tinta2); min-width: 0; overflow-wrap: anywhere }
+.r32-vista .v-aviso { margin: 0; color: var(--tinta2); min-height: 1.45em }
+.r32-vista .v-error, .r32-vista .v-vacio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px;
+  border: 1px solid var(--linea); border-left: 4px solid var(--na); border-radius: 10px; background: var(--tarjeta) }
+.r32-vista .v-error { border-left-color: var(--bad) }
+.r32-vista .v-error p, .r32-vista .v-vacio p { margin: 0; overflow-wrap: anywhere }
+
+/* botones */
+.r32-vista .v-btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--tarjeta);
+  color: var(--tinta); cursor: pointer; font-weight: 600 }
+.r32-vista .v-btn:disabled { cursor: default; color: var(--tinta2); border-style: dashed }
+.r32-vista .v-btn.v-principal { background: var(--accion); border-color: var(--accion); color: var(--sobre-accion) }
+.r32-vista .v-btn.v-principal:disabled { background: var(--tarjeta); color: var(--tinta2); border-color: var(--linea) }
+.r32-vista .v-btn.v-chico { min-height: 28px; padding: 2px 10px; font-size: 13px }
+.r32-vista .v-btn[aria-pressed="true"] { border: 2px solid var(--tinta) }
+.r32-vista .v-enlace { background: none; border: 0; padding: 0; min-height: 24px; color: var(--accion); text-decoration: underline;
+  cursor: pointer; font: inherit; font-weight: 600 }
+.r32-vista .v-enlace[aria-expanded="true"]::before { content: "▾ " }
+
+/* fichas de filtros */
+.r32-vista .v-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px }
+.r32-vista .v-rotulo, .r32-vista .v-sin { color: var(--tinta2); font-size: 13px }
+.r32-vista .v-ficha { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 4px 2px 10px;
+  border: 1px solid var(--tinta2); border-radius: 999px; background: var(--tarjeta); font-size: 13px }
+.r32-vista .v-ficha > span { overflow-wrap: anywhere; min-width: 0 }
+
+/* tarjetas de totales */
+/* la cifra nunca se parte: no se corta en renglones, su letra se ajusta al ancho y la tarjeta de importe ocupa dos columnas */
+.r32-vista .v-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px }
+.r32-vista .v-tarjeta { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-width: 0;
+  background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 10px }
+.r32-vista .v-tarjeta-ancha { grid-column: span 2 }
+.r32-vista .v-rot { font-size: 13px; color: var(--tinta2) }
+.r32-vista .v-cifra { font-size: clamp(16px, 1.1rem + 0.5vw, 22px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.r32-vista .v-no-aplica .v-cifra { font-size: 16px; font-weight: 400; color: var(--tinta2) }
+
+/* paneles de gráficas */
+.r32-vista .v-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px }
+.r32-vista .v-panel, .r32-vista .v-facturas, .r32-vista .v-lineas { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px;
+  background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px }
+.r32-vista .v-panel-mes { grid-column: 1 / -1 }
+.r32-vista .v-panel-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px }
+.r32-vista .v-nada { margin: 0; color: var(--tinta2) }
+.r32-vista .v-svg { display: block; width: 100%; overflow: visible; font-size: 12px; font-variant-numeric: tabular-nums }
+.r32-vista .v-svg text { fill: var(--tinta) }
+.r32-vista .v-svg .v-val { fill: var(--tinta2) }
+.r32-vista .v-pista { fill: var(--fondo) }
+.r32-vista .v-zona { fill: var(--tarjeta); fill-opacity: 0 }
+.r32-vista .v-r { fill: var(--s1) }
+.r32-vista .v-eje { stroke: var(--linea) }
+.r32-vista .v-clic { cursor: pointer }
+.r32-vista .v-clic:hover .v-r { stroke: var(--tinta); stroke-width: 1 }
+.r32-vista .v-clic:hover .v-pista { stroke: var(--linea) }
+.r32-vista .con-seleccion .v-barra:not(.activo) .v-r { fill: var(--na) }
+.r32-vista .v-barra.activo .v-r { stroke: var(--tinta); stroke-width: 2 }
+.r32-vista .v-barra.activo .v-et, .r32-vista .v-marca { font-weight: 700 }
+.r32-vista .v-trama-fondo { fill: var(--s1) }
+.r32-vista .v-trama-linea { stroke: var(--tarjeta); stroke-width: 1.5 }
+
+/* tablas */
+.r32-vista .v-tabla-caja { max-width: 100%; overflow-x: auto }
+.r32-vista .v-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+.r32-vista .v-tabla th, .r32-vista .v-tabla td { padding: 6px 10px; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top;
+  white-space: normal; overflow-wrap: anywhere; position: static; cursor: auto; font-weight: 400; color: var(--tinta); background: none }
+.r32-vista .v-tabla thead th { font-size: 12px; font-weight: 600; color: var(--tinta2); white-space: nowrap }
+.r32-vista .v-tabla .num { text-align: right; white-space: nowrap }
+.r32-vista .v-info { margin: 0; color: var(--tinta2) }
+.r32-vista .v-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.r32-vista .v-pagina { color: var(--tinta2); font-size: 13px }
+
+@media (max-width: 720px) {
+  .r32-vista .v-graficas { grid-template-columns: minmax(0, 1fr) }
+  .r32-vista .v-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .r32-vista .v-cab .v-principal { width: 100% }
+  .r32-vista .v-tabla th, .r32-vista .v-tabla td { padding: 6px 6px }
+}
+/* margen de la vista dentro de consulta.html (la banda va a todo lo ancho; el contenido no toca los bordes) */
+#raiz { box-sizing: border-box; width: 100%; min-width: 0; max-width: 1360px; margin: 0 auto; padding: 16px max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)) }
+@media (max-width: 720px) { #raiz { padding: 12px max(12px, env(safe-area-inset-right)) 32px max(12px, env(safe-area-inset-left)) } }

@@ -13,3 +13,6 @@ datos/
 .claude/
 __pycache__/
 *.pyc
+# motor de consulta: los dos archivos grandes se bajan al publicar (herramientas/bajar_motor.py)
+sitio/motor/duckdb-eh.wasm
+sitio/motor/parquet.duckdb_extension.wasm

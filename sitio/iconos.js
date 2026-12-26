@@ -24,7 +24,7 @@ export const claveGerencia = id => Object.prototype.hasOwnProperty.call(ICONO_GE
 
 export function claveIcono(t) {
   const id = String((t && t.id) || "").toLowerCase();
-  if (t && t.tipo === "embebido") return "tendencia";
+  if (t && (t.tipo === "embebido" || t.tipo === "consulta")) return "tendencia";
   if (/factur|cobranza/.test(id)) return "recibo";
   if (/mercado/.test(id)) return "pastel";
   if (/venta/.test(id)) return "tendencia";

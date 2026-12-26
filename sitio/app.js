@@ -1,7 +1,7 @@
 // SIT: inicia sesión con la cuenta de la organización, lee el catálogo y los tableros con los permisos de esa cuenta,
 // verifica el sha256 cuando el catálogo lo trae y los pinta. También abre una carpeta local con el mismo formato.
 // Formato visor/1:
-//   catálogo      { contrato:"visor/1", titulo, subtitulo?, generado, tableros:[{ id, titulo, grupo?, audiencias?:[etiqueta], descripcion?, tipo?:"datos"|"embebido", archivo, sha256?, bytes?, refresco_min? }] }
+//   catálogo      { contrato:"visor/1", titulo, subtitulo?, generado, tableros:[{ id, titulo, grupo?, audiencias?:[etiqueta], descripcion?, tipo?:"datos"|"embebido"|"consulta", archivo, forma?:"completa"|"agregada"|"vendedor" (sólo consulta), sha256?, bytes?, refresco_min? }] }
 //                 refresco_min: cada cuántos minutos se revisa este tablero mientras está abierto y visible (1 a 1440; por omisión CONFIG.releerCadaMin)
 //                 (en la organización se llama como CONFIG.catalogo; en una carpeta local, portal.json; `archivo` es relativo a su carpeta)
 //                 en la portada la tarjeta muestra el nombre, `actualizado` (fecha y hora ISO de la última publicación; sin ella, la fecha del archivo)
@@ -9,6 +9,7 @@
 //   tablero datos { contrato:"visor/1", id, titulo, subtitulo?, generado, fuente?, bloques:[ … ] }
 //   tablero embebido: un HTML completo sin red, que se muestra en un marco aislado (ver.html); si está en una carpeta hermana, ver.html lo abre con ?o=<carpeta>
 //                 puede guardarse comprimido: { archivo:"x.html.gz", compresion:"gzip", sha256, bytes (del .gz), bytes_descomprimidos (1 a 64 MB), sha256_descomprimido? } (compresion.js)
+//   tablero consulta: un archivo Parquet que se abre en consulta.html con los mismos parámetros que un embebido (?t=, &o=, &v=); `forma` es obligatoria; no entra a la relectura automática (tipos_tablero.js)
 // Bloques:
 //   kpis   { tipo, titulo?, texto?, total?:{etiqueta, valor, formato, unidad?, franjas:[{hasta, estado, etiqueta?}]},
 //            items:[{ etiqueta, valor|null, formato, unidad?, meta?, aceptable?, sentido?:"mayor"|"menor", estado?,
@@ -25,6 +26,7 @@ import { gerenciaDe, visiblesParaGerencia, esAdministrador, idsDeGerencias, GENE
 import { menuLateral, portadaView, tableroView } from "./vistas.js";
 import { temaGuardado, aplicarTema, alternarTema } from "./tema.js";
 import { nombreDeCarpeta, textoAvisoTope } from "./catalogos.js";
+import { paginaDe, abreEnPagina } from "./tipos_tablero.js";
 import { cargarMenu, armarMenu, alAbrir } from "./menu_carga.js";
 import { FuenteURL, FuenteArchivos, hayCarpeta, elegirCarpeta, carpetaGuardada, olvidarCarpeta, sha256, aTexto } from "./fuente.js";
 import { CONFIG } from "./config.js";
@@ -92,10 +94,11 @@ const errorConReintento = (mensaje, id) => h("div", {},
 // (si la carpeta principal de la vista simulada no es la guardada, `v` la dice como ruta desde la carpeta padre de la guardada y `o` sólo
 // hace falta para los de una hermana suya: ver.html abre desde `v`)
 const hrefDe = t => {
-  if (t.tipo !== "embebido") return "#/" + encodeURIComponent(t.id);
+  const pagina = paginaDe(t.tipo);
+  if (pagina === null) return "#/" + encodeURIComponent(t.id);
   const v = fuenteReal && principalSim ? rutaSimulada(fuenteReal, principalSim) : null;
   const o = v ? (typeof t.origen === "string" ? t.origen : null) : origenDeEnlace(t, inicioSim, fuenteReal ? nombreDeCarpeta(fuenteReal.carpeta) : null);
-  return "ver.html?t=" + encodeURIComponent(t.id) + (o ? "&o=" + encodeURIComponent(o) : "") + (v ? "&v=" + v.split("/").map(encodeURIComponent).join("/") : "");
+  return pagina + "?t=" + encodeURIComponent(t.id) + (o ? "&o=" + encodeURIComponent(o) : "") + (v ? "&v=" + v.split("/").map(encodeURIComponent).join("/") : "");
 };
 
 /* ---------- pantallas ---------- */
@@ -153,7 +156,7 @@ async function mostrarTablero(id, { releer = true, silencioso = false } = {}) {
   actualId = t ? t.id : null;
   if (!silencioso || !t) { pintarMenu(); $("lateral").classList.remove("abierto"); $("menu-btn").setAttribute("aria-expanded", "false"); }
   if (!t) { document.title = TITULO_PORTADA; c.replaceChildren(portadaPortal()); return; }
-  if (t.tipo === "embebido") { location.replace(hrefDe(t)); return; }
+  if (abreEnPagina(t.tipo)) { location.replace(hrefDe(t)); return; }
   if (!silencioso) c.replaceChildren(h("p", { class: "sub-tab" }, "Cargando…"));
   try {
     const { datos, sello } = await leerJSON(t.archivo, t.sha256, fuenteDe(t));
@@ -187,7 +190,7 @@ function avisoRelectura(mostrar) {
 }
 async function revisarTablero() {
   const t = tableroAbierto();
-  if (document.hidden || !t || !fuente || fuente.tipo !== "graph" || t.tipo === "embebido") return true;
+  if (document.hidden || !t || !fuente || fuente.tipo !== "graph" || abreEnPagina(t.tipo)) return true;
   try {
     const ahora = await fuenteDe(t).metadatos(t.archivo);
     if (cambio(t.meta, ahora) && actualId === t.id && !(await mostrarTablero(t.id, { silencioso: true }))) throw new Error("no se pudo leer");
