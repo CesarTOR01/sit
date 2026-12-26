@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SIT · modo local</title>
+<link rel="icon" type="image/svg+xml" href="marca/tornel-isotipo.svg">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body class="pagina-local">
+<header class="banda">
+  <div class="banda-in">
+    <button class="pastilla menu-btn" id="menu-btn" aria-expanded="false" aria-controls="lateral">Menú</button>
+    <img class="marca-iso marca-claro" src="marca/tornel-isotipo.svg" alt="Laboratorios Tornel" width="44" height="42">
+    <img class="marca-iso marca-oscuro" src="marca/tornel-isotipo-oscuro.svg" alt="Laboratorios Tornel" width="44" height="42">
+    <div><h1 id="marca">SIT</h1><div class="sub" id="marca-sub">Modo local</div></div>
+    <div class="espacio"></div>
+    <button class="pastilla" id="refrescar" hidden>Actualizar</button>
+    <button class="pastilla" id="tema" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+  </div>
+</header>
+<div class="franja-local" id="franja-local" role="status" hidden><span>Modo local: sin inicio de sesión</span><span id="fecha-catalogo" hidden></span></div>
+
+<main class="local-estado" id="estado" tabindex="-1" aria-live="polite">Abriendo la carpeta local…</main>
+
+<div class="marco" id="marco" hidden>
+  <nav class="lateral" id="lateral" aria-label="Tableros"></nav>
+  <main id="area" tabindex="-1">
+    <div id="contenido"></div>
+    <iframe class="local-marco" id="tablero-marco" title="Tablero" sandbox="allow-scripts" hidden></iframe>
+  </main>
+</div>
+
+<script type="module" src="local_pagina.js"></script>
+</body>
+</html>

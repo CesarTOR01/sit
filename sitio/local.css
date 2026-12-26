@@ -1,0 +1,9 @@
+/* Estilos del modo local (local.html). Sólo variables del tema de estilo.css, claro y oscuro; no cambia ninguna regla existente. */
+.franja-local { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; padding: 6px 16px; background: var(--warn-bg); color: var(--tinta); border-bottom: 2px solid var(--warn); font-weight: 600; }
+.franja-local span { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.franja-local[hidden], .franja-local span[hidden] { display: none; }
+.local-estado { max-width: 760px; width: 100%; margin: 24px auto; padding: 0 16px; color: var(--tinta); }
+.local-estado[hidden] { display: none; }
+.local-marco { display: block; width: 100%; border: 0; border-radius: 14px; background: var(--tarjeta); min-height: calc(100dvh - 140px); }
+.local-marco[hidden] { display: none; }
+@media (pointer: coarse) { .local-estado a { display: inline-block; min-height: 44px; } }
