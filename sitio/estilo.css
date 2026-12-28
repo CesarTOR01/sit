@@ -529,3 +529,7 @@ body.con-franja { padding-bottom: var(--alto-franja, calc(88px + env(safe-area-i
   .banda-in > div:not(.disco):not(.espacio) { flex: 1 1 96px; min-width: 0; }
   .banda h1, .banda .sub { -webkit-line-clamp: 1; line-clamp: 1; }
 }
+/* aviso de un archivo pendiente en la página de tablero embebido: el nombre se parte y los botones miden lo de un dedo */
+.aviso-descarga { margin: 10px 12px; }
+.aviso-descarga p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.aviso-descarga button { min-height: 44px; padding: 0 16px; margin-right: 8px; border: 1px solid var(--linea); border-radius: 8px; background: var(--tarjeta); color: var(--tinta); cursor: pointer; }

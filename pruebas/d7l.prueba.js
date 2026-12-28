@@ -99,7 +99,7 @@ function montarArriba() {
   const marco = {}, ventana = { id: "marco" }, otra = { id: "otra" };
   const envios = [], entregas = [];
   let t = 10000;
-  const atender = crearAtendedor({ ventanaMarco: () => ventana, aMarco: m => envios.push(m), ahora: () => t, entregar: (n, ti, b) => entregas.push({ n, ti, b }) });
+  const atender = crearAtendedor({ ventanaMarco: () => ventana, aMarco: m => envios.push(m), ahora: () => t, entregar: (n, ti, b) => entregas.push({ n, ti, b }), mostrar: () => {}, quitar: () => {} });
   const ev = (datos, fuente = ventana, origen = ORIGEN_MARCO) => ({ source: fuente, origin: origen, data: datos });
   return { atender, ventana, otra, envios, entregas, ev, avanzar: ms => { t += ms; } };
 }
@@ -114,13 +114,15 @@ function montarArriba() {
   igual(a.atender({ origin: "null", data: { sit: "descarga_ping" } }), "ajeno", "sin source: nada");
   igual(a.envios.length, 1, "sólo el primer ping tuvo respuesta");
   const b = zip(300);
-  igual(a.atender(a.ev(bueno({ bytes: b }))), "ok", "una descarga válida se entrega");
+  igual(a.atender(a.ev(bueno({ bytes: b }))), "pendiente", "una descarga válida queda pendiente");
+  igual(a.entregas.length, 0, "sin confirmar no se entrega");
+  igual(a.atender.confirmar(), "ok", "al confirmar se entrega");
   igual(a.entregas.length === 1 && a.entregas[0].n === NOMBRE && a.entregas[0].ti === XLSX && a.entregas[0].b === b, true, "con nombre, tipo y bytes validados");
   igual(a.envios[1], { sit: "descarga_ok" }, "y se contesta descarga_ok");
   igual(a.atender(a.ev(bueno())), "ritmo", "otra descarga antes de ESPERA_MS: ritmo, sin entregar");
   igual(a.entregas.length, 1, "sin entrega por ritmo");
   igual(a.envios.length, 2, "sin respuesta por ritmo");
-  for (let i = 1; i < MAX_DESCARGAS; i++) { a.avanzar(ESPERA_MS); igual(a.atender(a.ev(bueno())), "ok", "descarga " + (i + 1) + " permitida"); }
+  for (let i = 1; i < MAX_DESCARGAS; i++) { a.avanzar(ESPERA_MS); igual(a.atender(a.ev(bueno())), "pendiente", "descarga " + (i + 1) + " permitida"); a.atender.confirmar(); }
   a.avanzar(ESPERA_MS); igual(a.atender(a.ev(bueno())), "cupo", "pasado el cupo por carga de página: rechazo");
   igual(a.entregas.length, MAX_DESCARGAS, "sólo el cupo entregado");
 }
@@ -132,7 +134,7 @@ function montarArriba() {
   igual(a.atender(a.ev(bueno(), a.otra)), "ajeno", "descarga de otra ventana: ajeno");
   igual(a.entregas.length + a.envios.length, 0, "ninguna inválida entrega ni contesta");
   // un rechazo no gasta el cupo ni el ritmo
-  igual(a.atender(a.ev(bueno())), "ok", "después de rechazos, una válida pasa a la primera");
+  igual(a.atender(a.ev(bueno())), "pendiente", "después de rechazos, una válida pasa a la primera");
 }
 {
   const marcoNulo = crearAtendedor({ ventanaMarco: () => null, aMarco: () => {}, ahora: () => 0, entregar: () => {} });
@@ -141,7 +143,7 @@ function montarArriba() {
   const v = {}; const f2 = crearAtendedor({ ventanaMarco: () => v, aMarco: () => { throw new Error("x"); }, ahora: () => 0, entregar: () => {} });
   igual(f2({ source: v, origin: "null", data: { sit: "descarga_ping" } }), "error", "un fallo al contestar no lanza");
   const g = crearAtendedor({ ventanaMarco: () => v, aMarco: () => {}, ahora: () => 0, entregar: () => { throw new Error("y"); } });
-  igual(g({ source: v, origin: "null", data: bueno() }), "error", "un fallo al entregar no lanza ni contesta ok");
+  igual([g({ source: v, origin: "null", data: bueno() }), g.confirmar()], ["pendiente", "error"], "un fallo al entregar no lanza ni contesta ok");
   igual(f2(undefined), "ajeno", "evento vacío: ajeno"); igual(f2(null), "ajeno", "evento nulo: ajeno");
 }
 
@@ -162,10 +164,10 @@ function montarArriba() {
 
 /* ---- estática de ver.js, ver.html y descarga_ver.js ---- */
 igual(/addEventListener\("message"/.test(verJs), false, "ver.js no pone escucha propia: la pone descarga_ver.js");
-igual(/^import \{ activarDescarga \} from "\.\/descarga_ver\.js";$/m.test(verJs) && /^activarDescarga\(marco, aMarco\);$/m.test(verJs), true, "ver.js importa y activa la descarga una vez");
+igual(/^import \{ activarDescarga \} from "\.\/descarga_ver\.js";$/m.test(verJs) && /^const descarga = activarDescarga\(marco, aMarco\);$/m.test(verJs), true, "ver.js importa y activa la descarga una vez");
 igual(verJs.indexOf("activarDescarga(marco, aMarco)") > verJs.indexOf("const aMarco"), true, "se activa después de definir aMarco");
-igual(/innerHTML|insertAdjacent|document\.write|eval\(|new Function|localStorage|sessionStorage|fetch\(|window\.open|\.appendChild|\.append\(|\.prepend\(/.test(verMod), false, "descarga_ver.js: sin HTML dinámico, almacenamiento, red ni inserciones");
-igual(/^import .* from "\.\/descarga\.js";$/m.test(verMod) && (verMod.match(/^import /gm) || []).length === 1, true, "descarga_ver.js sólo importa descarga.js");
+igual(/innerHTML|insertAdjacent|document\.write|eval\(|new Function|localStorage|sessionStorage|fetch\(|window\.open|\.appendChild|\.append\(|\.prepend\(/.test(verMod), false, "descarga_ver.js: sin HTML dinámico, almacenamiento, red ni inserciones al final (el aviso va antes del marco)");
+igual(/^import .* from "\.\/descarga\.js";$/m.test(verMod) && /^import \{ h \} from "\.\/comun\.js";$/m.test(verMod) && (verMod.match(/^import /gm) || []).length === 2, true, "descarga_ver.js sólo importa descarga.js y comun.js");
 igual(/e\.source !== w/.test(verMod) && /e\.origin !== ORIGEN_MARCO/.test(verMod) && /delMarco: true/.test(verMod), true, "descarga_ver.js: exige la ventana y el origen del marco");
 igual(/revokeObjectURL/.test(verMod) && /createObjectURL/.test(verMod), true, "descarga_ver.js: crea y revoca la dirección");
 igual(/script-src 'self'/.test(verHtml) && !/script-src[^;]*unsafe/.test(verHtml), true, "ver.html: la política de scripts no se tocó");
